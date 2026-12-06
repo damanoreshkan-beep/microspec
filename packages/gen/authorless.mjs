@@ -186,11 +186,13 @@ export default [
     h.expect(/^https?:/.test(await h.attr("a.btn-primary", "href")), "у деталях немає кнопки відкрити джерело");
     await h.back(); await h.wait(250);
     h.expect((await h.count("#detail-back")) === 0, "Back не закрив деталі"); } },
-  { name: "пошук звужує до 0 і відновлює", run: async (h) => { await load(h);
-    const base = await h.count(".card"); await h.type("#filter", "zzzzнемає"); await h.wait(250);
-    h.expect((await h.count(".card")) < base, "пошук не звузив");
-    await h.type("#filter", ""); await h.wait(250);
-    h.expect((await h.count(".card")) >= base, "не відновив"); } },
+  { name: "літери звужують соти і ⌫ повертає всі", run: async (h) => { await load(h);
+    const base = await h.count("[data-item]"); await h.click(".ms-letters-hit");
+    h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
+    await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
+    h.expect(await h.until(\`document.querySelectorAll("[data-item]").length < \${base} && document.querySelectorAll("[data-item]").length > 0\`), "літера не звузила соти");
+    await h.click('.ms-lk[data-k="⌫"]');
+    h.expect(await h.until(\`document.querySelectorAll("[data-item]").length === \${base}\`), "⌫ не повернув усі соти"); } },
   { name: "збереження: закладка → Збережені", run: async (h) => { await load(h);
     await h.click("[data-fav]"); await h.wait(150); await h.click('[data-tab="saved"]'); await h.wait(200);
     h.expect((await h.count("[data-fav]")) >= 1, "не зберігся"); await h.click('[data-tab="feed"]'); await h.wait(120); } },

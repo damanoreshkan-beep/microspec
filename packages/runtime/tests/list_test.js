@@ -3,11 +3,12 @@ import { pkgRoot } from "../pkgroot.js";
 
 const src = await Deno.readTextFile(new URL("packages/runtime/list.js", pkgRoot(import.meta.url, 3)));
 
-Deno.test("a sectioned list that paginates ends in the infinite tail", () => {
-  const line = src.split("\n").find((l) => l.includes("if (tab.sections) return"));
-  assert(line, "the sections branch exists");
-  assert(/paginate \? html`<\$\{InfiniteTail\}/.test(line), "the sections branch appends the tail when the tab paginates");
-  assert(line.includes("A.loadMore()"), "the tail asks for the next page");
+Deno.test("a list that paginates asks for the next page near the end of its comb", () => {
+  const line = src.split("\n").find((l) => l.includes("const onFocus ="));
+  assert(line, "the focus handler exists");
+  assert(/paginate && i >= items\.length - \d+ && d\.next != null/.test(line), "focus near the end of a paginated list asks for more");
+  assert(line.includes("A.loadMore()"), "it asks for the next page");
+  assert(src.includes("all.length < FILL && data.next != null"), "a short paginated list fills itself");
 });
 
 Deno.test("a feed card shows its whole body when the spec asks for it", () => {

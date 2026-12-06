@@ -95,7 +95,7 @@ import { pathOf, shapeOf } from "./shape.js";
 import { gate } from "./gate.js";
 import { haptic } from "./sensors.js";
 import { useStore } from "@nanostores/preact";
-import { $letterNames, $prefix, nextOf } from "./letters.js";
+import { $letterNames, $letterFree, $prefix, nextOf } from "./letters.js";
 
 /** Eight rings — 1 + 6 + 12 + … + 48 cells; the machine's site map is 17 × 17. */
 export const COMB_MAX = 217;
@@ -260,7 +260,7 @@ export function iconPainter(plan, fill = "") {
   const keys = new Map(), imgs = new Map(), decoded = new Map();
   const load = (src) => {
     let p = imgs.get(src);
-    if (!p) { p = new Promise((res) => { const im = new Image(); im.decoding = "async"; im.onload = () => { decoded.set(src, im); res(im); }; im.onerror = () => res(null); im.src = src; }); imgs.set(src, p); }
+    if (!p) { p = new Promise((res) => { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { decoded.set(src, im); res(im); }; im.onerror = () => res(null); im.src = src; }); imgs.set(src, p); }
     return p;
   };
   const form = (it, img) => {
@@ -369,8 +369,8 @@ export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading 
   const names = useMemo(() => all.map((it) => it.name), [nameKey]);
   const hits = useMemo(() => (letters && prefix ? nextOf(names, prefix).hits : null), [names, prefix, letters]);
   const items = hits && hits.length ? hits.map((i) => all[i]) : all;
-  useEffect(() => { if (letters) $letterNames.set(names); }, [names, letters]);
-  useEffect(() => () => { if (letters) $letterNames.set([]); }, []);
+  useEffect(() => { if (letters) { $letterNames.set(names); $letterFree.set(false); } }, [names, letters]);
+  useEffect(() => () => { if (letters) { $letterNames.set([]); $letterFree.set(false); } }, []);
   const gl = useMemo(() => (typeof document !== "undefined" ? hasWebGL2() : false), []);
   const [mode, setMode] = useState(gl ? "gl" : "dom");
   const [focusId, setFocusId] = useState("");

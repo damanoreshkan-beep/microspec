@@ -43,6 +43,19 @@ import { sys } from "./i18n.js";
 export const $letterNames = atom([]);
 /** The letters typed so far, folded. */
 export const $prefix = atom("");
+/** True while the letters go to a server search: every key of the alphabet is lit and the server decides. */
+export const $letterFree = atom(false);
+
+/**
+ * Publish a set of names to the header's keyboard while the calling component is mounted.
+ * @param {readonly string[]} names the names shown, in order
+ * @param {boolean} [free] every key lit — the typed letters go to a server search, not to these names
+ */
+export function useLetters(names, free = false) {
+  const key = names.join("\n");
+  useEffect(() => { $letterNames.set(names); $letterFree.set(free); }, [key, free]);
+  useEffect(() => () => { $letterNames.set([]); $letterFree.set(false); }, []);
+}
 
 const LATIN = /\p{Script=Latin}/u, CYRILLIC = /\p{Script=Cyrillic}/u, WORD = /[\p{L}\p{N}]/u, JOIN = /['’ʼ]/u;
 
@@ -131,23 +144,24 @@ const typing = (el) => !!el && (el.isContentEditable || /^(input|textarea|select
  * @returns the keyboard, or nothing when the comb offers fewer than two first letters
  */
 export function Letters({ locale = "en" }) {
-  const names = useStore($letterNames), prefix = useStore($prefix);
+  const names = useStore($letterNames), prefix = useStore($prefix), free = useStore($letterFree);
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState("");
   const root = useRef(null);
   const first = useMemo(() => nextOf(names, ""), [names]);
   const now = useMemo(() => (prefix ? nextOf(names, prefix) : first), [names, prefix, first]);
-  const scripts = useMemo(() => new Set([...first.lit].map(scriptOf).filter(Boolean)), [first]);
+  const scripts = useMemo(() => (free ? new Set(["cyr", "lat"]) : new Set([...first.lit].map(scriptOf).filter(Boolean))), [first, free]);
   const home = locale === "uk" || locale === "ru" ? "cyr" : "lat";
   const tail = prefix ? scriptOf(prefix[prefix.length - 1]) : "";
   const script = tail || (pick && scripts.has(pick) ? pick : scripts.has(home) || !scripts.size ? home : [...scripts][0]);
   const both = !prefix && scripts.has("cyr") && scripts.has("lat");
-  const { rows, extra } = layoutOf(script, now.lit);
+  const { rows, extra } = layoutOf(script, free ? [] : now.lit);
   const keys = [rows[0], rows[1], [...rows[2], ...extra, ERASE, ...(both ? [SWITCH] : [])]];
   const cols = Math.max(...keys.map((r) => r.length));
-  const show = first.lit.size >= 2;
+  const show = free || first.lit.size >= 2;
+  const can = (c) => (free ? WORD.test(c) : now.lit.has(c));
 
-  useEffect(() => { if (prefix && !now.hits.length) $prefix.set(""); }, [now, prefix]);
+  useEffect(() => { if (!free && prefix && !now.hits.length) $prefix.set(""); }, [now, prefix, free]);
   useEffect(() => {
     if (!show) return;
     const onKey = (e) => {
@@ -156,7 +170,7 @@ export function Letters({ locale = "en" }) {
       if (e.key === "Backspace") { const p = $prefix.get(); if (p) { $prefix.set(p.slice(0, -1)); e.preventDefault(); } return; }
       if (e.key.length !== 1) return;
       const c = fold(e.key), p = $prefix.get();
-      if (nextOf($letterNames.get(), p).lit.has(c)) { $prefix.set(p + c); e.preventDefault(); }
+      if ($letterFree.get() ? WORD.test(c) : nextOf($letterNames.get(), p).lit.has(c)) { $prefix.set(p + c); e.preventDefault(); }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -172,7 +186,7 @@ export function Letters({ locale = "en" }) {
   const tap = (k) => {
     if (k === ERASE) { if (prefix) $prefix.set(prefix.slice(0, -1)); return; }
     if (k === SWITCH) { setPick(script === "cyr" ? "lat" : "cyr"); return; }
-    if (now.lit.has(k)) $prefix.set(prefix + k);
+    if (can(k)) $prefix.set(prefix + k);
   };
   const grow = (e) => {
     setOpen(true);
@@ -182,7 +196,7 @@ export function Letters({ locale = "en" }) {
   const forms = [...new Set(keys.flat().map(formOf))];
   const label = (k) => (k === ERASE ? sys("lettersErase", locale) : k === SWITCH ? sys("lettersSwitch", locale) : k.toUpperCase());
   const Key = (k) => {
-    const lit = k === ERASE ? !!prefix : k === SWITCH ? true : now.lit.has(k);
+    const lit = k === ERASE ? !!prefix : k === SWITCH ? true : can(k);
     const face = k === ERASE
       ? html`<svg class="ms-lk-g" viewBox="0 0 24 24" aria-hidden="true"><path d=${ERASE_PATH} /></svg>`
       : html`<span class="ms-lk-c" aria-hidden="true">${k === SWITCH ? (script === "cyr" ? "ab" : "аб") : k}</span>`;
@@ -195,6 +209,6 @@ export function Letters({ locale = "en" }) {
     <svg width="0" height="0" class="absolute" aria-hidden="true"><defs>${forms.map((n) => html`<path key=${n} id=${`ms-lf-${n}`} d=${pathOf(n)} vector-effect="non-scaling-stroke" />`)}</defs></svg>
     <div class="ms-letters-keys" inert=${open ? null : true}>${keys.map((r, i) => html`<div key=${i} class="ms-letters-row">${r.map(Key)}</div>`)}</div>
     ${open ? null : html`<button type="button" class="ms-letters-hit" aria-label=${sys("letters", locale)} aria-expanded="false" onClick=${grow}></button>`}
-    <span class="sr-only" role="status">${prefix ? `${prefix.toUpperCase()} · ${now.hits.length}` : ""}</span>
+    <span class="sr-only" role="status">${prefix ? (free ? prefix.toUpperCase() : `${prefix.toUpperCase()} · ${now.hits.length}`) : ""}</span>
   </div>`;
 }

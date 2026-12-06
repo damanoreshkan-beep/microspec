@@ -1,15 +1,15 @@
 import { Fragment } from "preact";
-import { useRef, useEffect, useState } from "preact/hooks";
+import { useRef, useEffect, useMemo, useState } from "preact/hooks";
 import { html } from "htm/preact";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
-import { T, ago, whenLabel, sinceLabel } from "./i18n.js";
+import { T, ago, whenLabel, sinceLabel, sys } from "./i18n.js";
 import { warm, trTick } from "./translate.js";
-import { Scramble, useReveal } from "./skeleton.js";
 import { warmMeta, metaTick } from "./enrich.js";
-import { A, Icon, field, fieldNode, safeHref, debouncedLoad, Empty, Skeleton } from "./render-ctx.js";
-
-const searchText = (it) => Object.values(it).map((v) => Array.isArray(v) ? v.join(" ") : v).join(" ").toLowerCase();
+import { A, Icon, field, fieldNode, safeHref, debouncedLoad, Empty } from "./render-ctx.js";
+import { Comb, COMB_MAX } from "./comb.js";
+import { $prefix, useLetters } from "./letters.js";
+import { nearOrder, noteOpen, timeOf } from "./near.js";
 
 let SHAPE = null, shapeWant = false;
 const shapeTick = atom(0);
@@ -189,40 +189,6 @@ function Card({ item: it, card, hide }) {
     : html`<div class=${cls}>${img}${body}</div>`;
 }
 
-const GRID_FOR = {
-  gallery: "grid grid-cols-3 @max-[220px]:grid-cols-2 @min-[600px]:grid-cols-4 gap-x-3 gap-y-5",
-  grid: "grid grid-cols-3 @min-[300px]:grid-cols-4 gap-x-3 gap-y-5",
-};
-
-function SectionHead({ sec, t, filters, n, collapsible = false, open = true, onToggle }) {
-  const label = html`<span class=${`text-sm font-semibold flex items-center gap-1.5 ${sec.accent ? "text-primary" : ""}`}>${sec.icon ? Icon(sec.icon) : null}${T(t, sec.label, sec.labelParams ? { cat: filters[sec.labelParams] } : null)}</span>`;
-  const count = sec.accent
-    ? html`<span class="badge badge-sm badge-primary">${n}</span>`
-    : html`<span class="font-mono text-[length:var(--ms-label)] text-muted tabular-nums">${n}</span>`;
-  const rule = html`<span class="flex-1 h-px bg-base-300"></span>`;
-  if (collapsible) {
-    return html`<button type="button" data-section=${sec.filter} aria-expanded=${open} onClick=${onToggle}
-      class="flex items-center gap-2 mt-3 mb-1 px-1 w-full text-left active:opacity-80">
-      ${Icon(open ? "lucide:chevron-down" : "lucide:chevron-right", "text-base-content/45 shrink-0")}${label}${count}${rule}</button>`;
-  }
-  return html`<div class="flex items-center gap-2 mt-3 mb-1 px-1">${label}${count}${rule}</div>`;
-}
-
-function Section({ sec, items, card, tab }) {
-  const t = useStore(A.S.t), filters = useStore(A.S.filters);
-  const [open, setOpen] = useState(sec.open !== false);
-  const collapsible = !!sec.collapsible;
-  const head = SectionHead({ sec, t, filters, n: items.length, collapsible, open, onToggle: () => setOpen((o) => !o) });
-  if (collapsible && !open) return head;
-  const grid = GRID_FOR[card.layout];
-  const body = grid
-    ? html`<div class="@container"><div class=${grid}>${items.map((it) => html`<${Card} item=${it} card=${card} hide=${sec.hideBadge} key=${A.favKey(it) || it[card.title]} />`)}</div></div>`
-    : card.layout === "table"
-      ? html`<${Table} items=${items} tab=${tab} />`
-      : items.map((it) => html`<${Card} item=${it} card=${card} hide=${sec.hideBadge} key=${A.favKey(it) || it[card.title]} />`);
-  return html`<${Fragment}>${head}${body}</${Fragment}>`;
-}
-
 function Banner({ banner }) {
   const t = useStore(A.S.t);
   return html`<div class="alert bg-primary/10 border border-primary/25 rounded-2xl text-sm py-2.5 px-3 flex items-start gap-2" role="note">
@@ -231,27 +197,6 @@ function Banner({ banner }) {
   </div>`;
 }
 
-const WINDOW_PAGE = 24;
-function InfiniteTail({ count, total, grow, paginate }) {
-  const t = useStore(A.S.t), data = useStore(A.S.data);
-  const ref = useRef();
-  const hasLocal = count < total;
-  const hasMore = hasLocal || (paginate && data.next != null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow(); }, { rootMargin: "600px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [count, total, data.next, data.loadingMore]);
-  const btn = (cls, icon) => html`<button id="loadmore" class=${`btn btn-ghost btn-sm gap-2 ${cls}`} onClick=${grow}>${Icon(icon)} ${T(t, "loadMore")}</button>`;
-  return html`<div ref=${ref} class="flex justify-center py-4 min-h-8" aria-live="polite">
-    ${data.loadingMore ? html`<div class="text-muted text-sm" role="status" aria-label=${T(t, "statusLoading")}><${Scramble} len=${10} /></div>`
-      : data.moreError && !hasLocal ? btn("text-error", "lucide:rotate-cw")
-      : hasMore ? btn("text-base-content/70", "lucide:chevron-down")
-      : null}
-  </div>`;
-}
 
 export function Chart({ tab }) {
   const t = useStore(A.S.t), data = useStore(A.S.data);
@@ -270,88 +215,167 @@ export function Chart({ tab }) {
   </div></div></div>`;
 }
 
-const TABLE_CAP = 120;
-function Table({ items, tab }) {
+
+const TIME_FMT = new Set(["ago", "when", "since"]);
+const FILL = Math.ceil(COMB_MAX / 2);
+function signalsOf(tab) {
+  const card = tab.card, cols = card.columns || [];
+  const tf = card.meta && typeof card.meta === "object" && TIME_FMT.has(card.meta.format) ? card.meta.field : cols.find((c) => TIME_FMT.has(c.format))?.field;
+  const hf = cols.find((c) => c.heat)?.heat || tab.chart?.field;
+  const so = tab.sort?.[0], wf = hf || so?.by, sign = !hf && so?.dir === "asc" ? -1 : 1;
+  return {
+    key: keyOf(card),
+    time: tf ? (it) => timeOf(it[tf]) : undefined,
+    weight: wf ? (it) => { const v = Number(it[wf]); return it[wf] == null || it[wf] === "" || !Number.isFinite(v) ? null : sign * v; } : undefined,
+    saved: (it) => !!A.S.fav.get()[A.favKey(it)],
+  };
+}
+const keyOf = (card) => (it) => String(A.favKey(it) || it[card.title] || it[card.columns?.[0]?.field] || "");
+const titleOf = (it, card, loc) => String(field(it, card.title || card.columns?.find((c) => c.grow)?.field || card.columns?.[0]?.field, loc) ?? "");
+function lineOf(it, card, t, loc) {
+  if (card.layout === "row") {
+    const v = it[card.trailing], tr = card.trend && it[card.trend] != null ? `${Number(it[card.trend]) >= 0 ? "+" : ""}${it[card.trend]}%` : "";
+    return [v == null ? "" : card.unit ? `${v} ${card.unit}` : String(v), tr].filter(Boolean).join(" · ");
+  }
+  if (card.layout === "table") {
+    const lead = card.columns.find((c) => c.grow)?.field || card.columns[0].field;
+    return card.columns.filter((c) => c.field !== lead).slice(0, 2).map((c) => fmtCell(c, it, t, loc)).filter((v) => v != null && v !== "").join(" · ");
+  }
+  return String((card.subtitle ? field(it, card.subtitle, loc) : null) ?? metaText(card.meta, it, t, loc) ?? "");
+}
+const picOf = (it, card) => { const u = card.image ? safeHref(it[card.image]) : null; return u && /^https?:|^\//.test(u) ? u : null; };
+const openable = (it, card) => !!A.spec.detail || !!(card.href && safeHref(it[card.href]));
+function openItem(it, card) {
+  if (A.spec.detail) { A.S.detail.set(it); return; }
+  noteOpen(keyOf(card)(it));
+  const h = card.href ? safeHref(it[card.href]) : null;
+  if (h) window.open(h, "_blank", "noopener");
+}
+
+function Row({ item: it, tab, heat, i }) {
   const t = useStore(A.S.t), loc = useStore(A.S.locale);
-  const cols = tab.card.columns, hc = cols.find((c) => c.heat);
-  const heat = hc ? heatMap(items, hc.heat) : null;
-  const rows = items.slice(0, TABLE_CAP);
+  const cols = tab.card.columns;
   const cls = (c) => `${c.grow ? "flex-1 min-w-0 truncate" : "shrink-0"}${c.align === "right" ? " text-right" : ""}${c.mono ? " tabular-nums" : ""}${c.muted ? " text-base-content/55" : ""}${c.lg ? " text-[0.95rem] font-semibold" : " font-medium"}`;
-  const open = (it) => { if (A.spec.detail) A.S.detail.set(it); else if (tab.card.href) { const h = safeHref(it[tab.card.href]); if (h) window.open(h, "_blank"); } };
-  return html`<div class="px-4 max-w-xl mx-auto w-full">
-    <div class="flex items-center gap-3 px-3 py-1.5 text-[0.62rem] uppercase tracking-wide text-base-content/45">${tab.card.form ? html`<div class="w-7 shrink-0"></div>` : null}${cols.map((c) => html`<div class=${(c.grow ? "flex-1 min-w-0 truncate" : "shrink-0") + (c.align === "right" ? " text-right" : "")} key=${c.field}>${c.label ? T(t, c.label) : ""}</div>`)}</div>
-    <div class="flex flex-col rounded-[var(--ms-r)] overflow-hidden sf-raised sf-e2">
-      ${rows.map((it, i) => html`<button type="button" data-row=${i} class="flex items-center gap-3 pl-4 pr-3.5 py-3 text-sm border-b border-base-300/50 last:border-0 active:bg-base-200 text-left w-full relative" key=${A.favKey(it) || it[cols[0].field] || i} onClick=${() => open(it)}>
-        ${heat ? html`<span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-full" style=${`background:${heatBg(heat.get(it))}`}></span>` : null}
-        ${tab.card.form ? html`<${FormMark} seed=${it[tab.card.form]} cls="w-7 h-7" />` : null}
-        ${cols.map((c) => html`<div class=${cls(c) + " leading-tight"} style=${c.heat && heat ? `color:${heatInk(heat.get(it))}` : ""} key=${c.field}>${fmtCell(c, it, t, loc)}${c.sub && it[c.sub] != null && it[c.sub] !== "" ? html`<div class="text-[0.7rem] font-normal text-base-content/45 tabular-nums leading-tight mt-0.5">${it[c.sub]}</div>` : null}</div>`)}
-      </button>`)}
+  return html`<button type="button" data-row=${i} class="flex items-center gap-3 pl-4 pr-3.5 py-3 text-sm text-left w-full relative" onClick=${() => openItem(it, tab.card)}>
+    ${heat ? html`<span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-full" style=${`background:${heatBg(heat.get(it))}`}></span>` : null}
+    ${cols.map((c) => html`<div class=${cls(c) + " leading-tight"} style=${c.heat && heat ? `color:${heatInk(heat.get(it))}` : ""} key=${c.field}>${fmtCell(c, it, t, loc)}${c.sub && it[c.sub] != null && it[c.sub] !== "" ? html`<div class="text-[0.7rem] font-normal text-base-content/45 tabular-nums leading-tight mt-0.5">${it[c.sub]}</div>` : null}</div>`)}
+  </button>`;
+}
+
+function FreeLetters({ names }) { useLetters(names, true); return null; }
+
+function Caption({ item: it, tab }) {
+  const t = useStore(A.S.t), fav = useStore(A.S.fav), loc = useStore(A.S.locale);
+  const card = tab.card, on = !!fav[A.favKey(it)];
+  const line = lineOf(it, card, t, loc);
+  return html`<div data-open-caption data-item=${keyOf(card)(it)} class="ms-stage z-10 pointer-events-none flex flex-col justify-end items-center px-6 pb-3">
+    <div class="w-full max-w-[22rem] flex flex-col items-center text-center gap-1.5">
+      <h3 class="font-bold text-[1.35rem] leading-tight tracking-tight line-clamp-2 break-words">${titleOf(it, card, loc)}</h3>
+      ${line ? html`<p class="text-[0.85rem] leading-snug text-muted line-clamp-2">${line}</p>` : null}
+      ${card.badges?.length ? html`<div class="flex flex-wrap justify-center gap-1"><${Badges} item=${it} badges=${card.badges} /></div>` : null}
+      <div class="flex items-center gap-2 pointer-events-auto mt-0.5">
+        ${A.spec.fav ? html`<button type="button" data-bloom-fav aria-pressed=${on} aria-label=${on ? T(t, "unfavAria") : T(t, "favAria")} class=${`btn btn-ghost btn-circle min-h-10 ms-press ${on ? "text-primary" : ""}`} onClick=${() => A.toggleFav(it)}>${Icon(`lucide:bookmark${on ? "-check" : ""}`, "text-xl")}</button>` : null}
+        ${openable(it, card) ? html`<button type="button" data-card-open class="btn btn-primary rounded-full px-8 min-h-10 text-base font-bold ms-press" onClick=${() => openItem(it, card)}>${card.more ? T(t, card.more) : sys("openItem", loc)}</button>` : null}
+      </div>
     </div>
   </div>`;
 }
 
+/**
+ * A `type:"list"` tab as a comb: its items laid from the centre outward by what this person can hold on to
+ * (near.js), sections as territories, the header's letters as its search.
+ * @param {{ tab: object }} props the list tab of the spec
+ * @returns the comb, or the empty, error or prompt state
+ */
 export function ListView({ tab }) {
-  const t = useStore(A.S.t), data = useStore(A.S.data), q = useStore(A.S.query).trim().toLowerCase(), fav = useStore(A.S.fav), filters = useStore(A.S.filters), loc = useStore(A.S.locale), sortKey = useStore(A.S.sort), segKey = useStore(A.S.seg);
+  const t = useStore(A.S.t), data = useStore(A.S.data), fav = useStore(A.S.fav), filters = useStore(A.S.filters), loc = useStore(A.S.locale), segKey = useStore(A.S.seg), q = useStore(A.S.query).trim();
+  const prefix = useStore($prefix);
   const mt = useStore(metaTick);
-  const [vis, setVis] = useState(WINDOW_PAGE);
+  useStore(trTick);
+  const [bloom, setBloom] = useState(null);
+  const [top, setTop] = useState(32);
+  const host = useRef(null);
+  const card = tab.card;
   useEffect(() => {
     const src = tab.source === "fav" ? Object.values(fav) : (data.items || []);
     if (A.spec.enrich) warmMeta(src.map((it) => it[A.spec.enrich.url]));
     const fields = A.spec.translate;
     if (fields?.length && loc !== "en") warm(src.flatMap((it) => fields.map((f) => field(it, f, "en"))), loc);
   }, [data.items, fav, loc, tab.source, mt]);
-  useEffect(() => { setVis(WINDOW_PAGE); }, [tab, q, sortKey, segKey, filters]);
-  if (!tab.card) return Empty("lucide:alert-triangle", T(t, tab.empty?.text || "noResults"), null);
-  if (!useReveal(!data.loading)) return Skeleton(tab.card);
-  if (data.error) return Empty("lucide:cloud-off", T(t, "statusError"), T(t, "errorHint"));
-  if (tab.searchFetch && !q && !tab.browse) return Empty(tab.prompt?.icon || "lucide:search", T(t, tab.prompt?.text || "searchPrompt"), T(t, tab.prompt?.hint || "searchPromptHint"));
+  useEffect(() => {
+    if (!tab.searchFetch || A.S.query.get() === prefix) return;
+    A.S.query.set(prefix); debouncedLoad();
+  }, [prefix, tab.searchFetch]);
+  useEffect(() => { setBloom(null); }, [tab]);
+  useEffect(() => (card ? A.S.detail.listen((it) => { if (it) noteOpen(keyOf(card)(it)); }) : undefined), [card]);
+  useEffect(() => {
+    const el = host.current; if (!el) return;
+    const measure = () => {
+      const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) || 0;
+      setTop(Math.max(0, Math.round(el.getBoundingClientRect().top + (globalThis.scrollY || 0) - hdr)) + 16);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure); ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [tab, !!card, !!data.items?.length, !!data.error, !!q]);
 
-  let items = tab.source === "fav" ? Object.values(fav) : data.items;
-  if (tab.filter) items = items.filter((it) => test(it, fav, tab.filter));
-  if (tab.segments) { const s = tab.segments.find((x) => x.key === segKey) || tab.segments[0]; if (s && s.filter) items = items.filter((it) => test(it, fav, s.filter)); }
-  if (q && !tab.searchFetch) items = items.filter((it) => searchText(it).includes(q));
-  for (const cf of (tab.clientFilters || [])) if (filters[cf.key]) items = items.filter((it) => test(it, fav, cf.when));
-  for (const c of (A.spec.filters?.controls || [])) if (c.type === "range" && filters[c.key]) {
-    const r = filters[c.key];
-    items = items.filter((it) => { const v = Number(it[c.field]); return !isNaN(v) && (r.from == null || r.from === "" || v >= +r.from) && (r.to == null || r.to === "" || v <= +r.to); });
-  }
-  for (const c of (A.spec.filters?.controls || [])) if (c.type === "multi" && c.field && Array.isArray(filters[c.key])) {
-    const set = new Set(filters[c.key]);
-    items = items.filter((it) => set.has(it[c.field]));
-  }
-  if (tab.sort) {
-    const o = tab.sort.find((x) => x.key === sortKey) || tab.sort[0];
-    const dir = o.dir === "asc" ? 1 : -1;
-    items = [...items].sort((a, b) => {
-      const x = a[o.by], y = b[o.by];
-      return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""), undefined, { numeric: true })) * dir;
-    });
-  }
-  if (!items.length) return Empty(tab.empty?.icon || "lucide:search-x", T(t, tab.empty?.text || "noResults"), T(t, tab.empty?.hint || "noResultsHint"));
+  const all = useMemo(() => {
+    if (!card) return [];
+    let items = tab.source === "fav" ? Object.values(fav) : (data.items || []);
+    if (tab.filter) items = items.filter((it) => test(it, fav, tab.filter));
+    if (tab.segments) { const s = tab.segments.find((x) => x.key === segKey) || tab.segments[0]; if (s && s.filter) items = items.filter((it) => test(it, fav, s.filter)); }
+    for (const cf of (tab.clientFilters || [])) if (filters[cf.key]) items = items.filter((it) => test(it, fav, cf.when));
+    for (const c of (A.spec.filters?.controls || [])) if (c.type === "range" && filters[c.key]) {
+      const r = filters[c.key];
+      items = items.filter((it) => { const v = Number(it[c.field]); return !isNaN(v) && (r.from == null || r.from === "" || v >= +r.from) && (r.to == null || r.to === "" || v <= +r.to); });
+    }
+    for (const c of (A.spec.filters?.controls || [])) if (c.type === "multi" && c.field && Array.isArray(filters[c.key])) {
+      const set = new Set(filters[c.key]);
+      items = items.filter((it) => set.has(it[c.field]));
+    }
+    if (tab.sections) items = items.filter((it) => tab.sections.some((sec) => test(it, fav, sec.filter)));
+    const ordered = nearOrder(items, signalsOf(tab));
+    if (!tab.sections) return ordered;
+    const groupOf = (it) => tab.sections.findIndex((sec) => test(it, fav, sec.filter));
+    return tab.sections.flatMap((_, g) => ordered.filter((it) => groupOf(it) === g));
+  }, [card, data.items, tab, segKey, filters, tab.source === "fav" ? fav : null]);
 
-  const banner = tab.banner ? html`<${Banner} banner=${tab.banner} key="banner" />` : null;
   const paginate = !!tab.paginate && tab.source !== "fav";
-  const grow = () => { if (vis < items.length) setVis((c) => Math.min(items.length, c + WINDOW_PAGE)); else if (paginate) { setVis((c) => c + WINDOW_PAGE); A.loadMore(); } };
-  const shown = items.slice(0, vis);
-  const cards = shown.map((it) => html`<${Card} item=${it} card=${tab.card} key=${A.favKey(it) || it[tab.card.title]} />`);
-  const tail = html`<${InfiniteTail} count=${vis} total=${items.length} grow=${grow} paginate=${paginate} key="tail" />`;
-  if (tab.sections) return Frag([banner, ...tab.sections.map((sec) => { const l = items.filter((it) => test(it, fav, sec.filter)); return l.length ? html`<${Section} sec=${sec} items=${l} card=${tab.card} tab=${tab} key=${sec.label} />` : null; }), paginate ? html`<${InfiniteTail} count=${items.length} total=${items.length} grow=${() => A.loadMore()} paginate=${paginate} key="tail" />` : null]);
-  if (tab.card.layout === "grid") return Frag([banner, html`<div class="@container pt-2" key="grid"><div class="grid grid-cols-3 @min-[300px]:grid-cols-4 gap-x-3 gap-y-5">${cards}</div></div>`, tail]);
-  if (tab.card.layout === "gallery") return Frag([banner, html`<div class="@container pt-2" key="gallery"><div class="grid grid-cols-3 @max-[220px]:grid-cols-2 @min-[600px]:grid-cols-4 gap-x-3 gap-y-5">${cards}</div></div>`, tail]);
-  if (tab.card.layout === "table") return Frag([banner, html`<${Table} items=${items} tab=${tab} key="tbl" />`, html`<${InfiniteTail} count=${items.length} total=${items.length} grow=${() => paginate && A.loadMore()} paginate=${paginate} key="tail" />`]);
-  return Frag([banner, ...cards, tail]);
-}
+  useEffect(() => {
+    if (paginate && all.length < FILL && data.next != null && !data.loading && !data.loadingMore && !data.moreError) A.loadMore();
+  }, [paginate, all.length, data.next, data.loading, data.loadingMore, data.moreError]);
+  const heat = useMemo(() => { const hc = card?.columns?.find((c) => c.heat); return hc ? heatMap(all, hc.heat) : null; }, [all]);
+  const byKey = useMemo(() => new Map(all.map((it) => [keyOf(card)(it), it])), [all]);
+  const items = useMemo(() => {
+    if (!card) return [];
+    const groupOf = tab.sections ? (it) => Math.max(0, tab.sections.findIndex((sec) => test(it, fav, sec.filter))) : () => 0;
+    return all.map((it) => { const pic = picOf(it, card); return { id: keyOf(card)(it), name: titleOf(it, card, loc), subtitle: lineOf(it, card, t, loc), icon: pic, window: pic, group: groupOf(it) }; });
+  }, [all, loc, t, mt]);
+  const groups = useMemo(() => (tab.sections || []).map((sec) => ({ id: sec.filter, name: T(t, sec.label, sec.labelParams ? { cat: filters[sec.labelParams] } : null), color: sec.accent ? "accent" : "secondary" })), [tab, t, filters]);
+  const names = useMemo(() => items.map((it) => it.name), [items]);
+  const cellOf = (c, i, mode) => {
+    const it = byKey.get(c.id); if (!it) return null;
+    const one = card.layout === "table" ? html`<${Row} item=${it} tab=${tab} heat=${heat} i=${i} />` : html`<${Card} item=${it} card=${card} />`;
+    return html`<div key=${c.id} data-cell=${mode} data-item=${c.id}>${one}</div>`;
+  };
 
-const statusOf = (t, tab, data, q, fav) => tab.source === "fav" ? T(t, "savedCount", { n: Object.keys(fav).length })
-  : data.loading ? T(t, "statusLoading") : data.error ? T(t, "statusError")
-  : (tab.browse && !q) ? ""
-  : T(t, tab.statusKey || "status", { ...(data.meta || {}) });
-export function SearchField({ tab }) {
-  const t = useStore(A.S.t), data = useStore(A.S.data), q = useStore(A.S.query), fav = useStore(A.S.fav);
-  const ref = useRef();
-  useEffect(() => { ref.current?.focus(); }, []);
-  const onInput = (e) => { A.S.query.set(e.target.value); if (tab.searchFetch) debouncedLoad(); };
-  return html`<label data-search class="flex-1 min-w-0 flex items-center gap-2 min-h-9">${Icon("lucide:search", "text-lg opacity-50 shrink-0")}<textarea id="filter" ref=${ref} rows="1" data-line enterkeyhint="search" class="grow min-w-0 bg-transparent text-base leading-6 py-1.5 border-0 outline-none appearance-none focus:outline-none focus:ring-0 shadow-none placeholder:text-base-content/45" placeholder=${T(t, tab.searchKey || "search")} aria-label=${T(t, tab.searchKey || "search")} autocomplete="off" value=${q} onInput=${onInput}></textarea><span id="status" class="font-mono text-xs text-muted shrink-0 max-w-[38%] truncate">${statusOf(t, tab, data, q, fav)}</span></label>`;
+  const free = tab.searchFetch ? html`<${FreeLetters} names=${names} />` : null;
+  if (!card) return Empty("lucide:alert-triangle", T(t, tab.empty?.text || "noResults"), null);
+  if (data.error) return Frag([free, Empty("lucide:cloud-off", T(t, "statusError"), T(t, "errorHint"))]);
+  if (tab.searchFetch && !q && !tab.browse) return Frag([free, Empty(tab.prompt?.icon || "lucide:search", T(t, tab.prompt?.text || "searchPrompt"), T(t, tab.prompt?.hint || "searchPromptHint"))]);
+  if (!data.loading && !all.length) return Frag([free, Empty(tab.empty?.icon || "lucide:search-x", T(t, tab.empty?.text || "noResults"), T(t, tab.empty?.hint || "noResultsHint"))]);
+
+  const onFocus = (_, i) => { const d = A.S.data.get(); if (paginate && i >= items.length - 12 && d.next != null && !d.loadingMore) A.loadMore(); };
+  const open = bloom ? byKey.get(bloom) : null;
+  return html`<div ref=${host} data-list-comb=${tab.id}>
+    ${free}
+    ${tab.banner ? html`<div class="relative z-10"><${Banner} banner=${tab.banner} /></div>` : null}
+    <${Comb} items=${items} groups=${groups} cell=${cellOf} top=${top} loading=${!!data.loading && !items.length} letters=${!tab.searchFetch}
+      onOpen=${(c) => { const it = byKey.get(c.id); if (it && openable(it, card)) openItem(it, card); }} onFocus=${onFocus}
+      onBloom=${(c) => setBloom(c ? c.id : null)} />
+    ${open ? html`<${Caption} item=${open} tab=${tab} />` : null}
+  </div>`;
 }
 
 export function SegmentBar({ tab }) {
@@ -362,12 +386,6 @@ export function SegmentBar({ tab }) {
   </div></div>`;
 }
 
-export function SortBar({ tab }) {
-  const t = useStore(A.S.t), cur = useStore(A.S.sort);
-  return html`<div class="px-4 pt-3 max-w-xl mx-auto w-full"><div class="join w-full" id="sort" role="group" aria-label=${T(t, "sortAria")}>
-    ${tab.sort.map((o) => html`<button class=${`btn btn-sm join-item flex-1 ${cur === o.key ? "btn-active btn-primary" : ""}`} data-sort=${o.key} key=${o.key} aria-pressed=${cur === o.key} onClick=${() => A.S.sort.set(o.key)}>${T(t, o.label)}</button>`)}
-  </div></div>`;
-}
 
 export function TogglesBar({ tab }) {
   const t = useStore(A.S.t), tog = useStore(A.S.toggles);

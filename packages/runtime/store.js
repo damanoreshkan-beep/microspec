@@ -24,7 +24,7 @@
  *
  * ## What it exports
  * - {@link createApp} — `createApp(spec, dataLoad)` → `{ spec, S, load, loadMore, toast, undo, confirm, toggleFav, favKey, swap }`.
- *   `S` holds the atoms: persisted `locale`, `theme`, `fav`, `amount`, `from`, `to`, `sort`, `seg`, `toggles`; ephemeral
+ *   `S` holds the atoms: persisted `locale`, `theme`, `fav`, `amount`, `from`, `to`, `seg`, `toggles`; ephemeral
  *   `query`, `tab`, `toast`, `installEvent`, `undo`, `update`; the `data` map (`items, meta, loading, error, next,
  *   loadingMore, moreError`) and the `filters` map; the overlays `clean`, `stack`, `sheet`, `detail`, `screen`, `player`,
  *   `installOpen`, `qrOpen`, `confirm`; and `t`, the dictionary computed from `locale`.
@@ -90,7 +90,6 @@ const JSON_CODEC = { encode: JSON.stringify, decode: (s) => { try { return JSON.
 export function createApp(spec, dataLoad) {
   const ns = (spec.id || "app") + ":";
   const conv = spec.tabs.find((t) => t.type === "converter");
-  const sortTab = spec.tabs.find((t) => Array.isArray(t.sort) && t.sort.length);
   const segTab = spec.tabs.find((t) => Array.isArray(t.segments) && t.segments.length);
   const FKEY = ns + "filters";
   let savedFilters = {};
@@ -115,7 +114,6 @@ export function createApp(spec, dataLoad) {
     to: persistentAtom(ns + "to", conv?.defaultTo || conv?.base || "UAH"),
     query: atom(""),
     tab: atom(spec.tabs?.[0]?.id),
-    sort: persistentAtom(ns + "sort", sortTab?.sort?.[0]?.key || ""),
     seg: persistentAtom(ns + "seg", segTab?.segments?.[0]?.key || ""),
     toggles: persistentAtom(ns + "toggles", {}, JSON_CODEC),
 
@@ -131,7 +129,6 @@ export function createApp(spec, dataLoad) {
     installEvent: atom(null),
     installOpen: atom(false),
     qrOpen: atom(false),
-    searchOpen: atom(false),
     confirm: atom(null),
     undo: atom(null),
     update: atom(null),

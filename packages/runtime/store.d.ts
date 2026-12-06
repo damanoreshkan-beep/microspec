@@ -23,7 +23,7 @@
  *
  * ## What it exports
  * - {@link createApp} — `createApp(spec, dataLoad)` → `{ spec, S, load, loadMore, toast, undo, confirm, toggleFav, favKey, swap }`.
- *   `S` holds the atoms: persisted `locale`, `theme`, `fav`, `amount`, `from`, `to`, `sort`, `seg`, `toggles`; ephemeral
+ *   `S` holds the atoms: persisted `locale`, `theme`, `fav`, `amount`, `from`, `to`, `seg`, `toggles`; ephemeral
  *   `query`, `tab`, `toast`, `installEvent`, `undo`, `update`; the `data` map (`items, meta, loading, error, next,
  *   loadingMore, moreError`) and the `filters` map; the overlays `clean`, `stack`, `sheet`, `detail`, `screen`, `player`,
  *   `installOpen`, `qrOpen`, `confirm`; and `t`, the dictionary computed from `locale`.

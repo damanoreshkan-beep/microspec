@@ -82,7 +82,7 @@ import { html } from "htm/preact";
 import { useStore } from "@nanostores/preact";
 import { authWall } from "./authwall.js";
 import { A, VIEWS, Empty } from "./render-ctx.js";
-import { Chart, ListView, SegmentBar, SortBar, TogglesBar } from "./list.js";
+import { Chart, ListView, SegmentBar, TogglesBar } from "./list.js";
 import { Profile } from "./profile.js";
 import { PerfHud } from "./perf.js";
 import { WatchScreen, PermissionsScreen, SignInScreen, ApkScreen, DetailView, PlayerHost } from "./screens.js";
@@ -143,11 +143,12 @@ export function App() {
   }, [clean]);
   return html`<${Fragment}>
     ${clean ? null : html`<${AppBar} />`}
-    ${A.spec.filters ? html`<${FilterChips} />` : null}
-    ${tab.type === "list" && tab.chart ? html`<${Chart} tab=${tab} />` : null}
-    ${tab.type === "list" && tab.segments ? html`<${SegmentBar} tab=${tab} />` : null}
-    ${tab.type === "list" && tab.sort ? html`<${SortBar} tab=${tab} />` : null}
-    ${tab.type === "list" && tab.toggles ? html`<${TogglesBar} tab=${tab} />` : null}
+    <div class="relative z-10">
+      ${A.spec.filters ? html`<${FilterChips} />` : null}
+      ${tab.type === "list" && tab.chart ? html`<${Chart} tab=${tab} />` : null}
+      ${tab.type === "list" && tab.segments ? html`<${SegmentBar} tab=${tab} />` : null}
+      ${tab.type === "list" && tab.toggles ? html`<${TogglesBar} tab=${tab} />` : null}
+    </div>
     <main id="view" class=${`px-4 pt-4 max-w-xl mx-auto flex flex-col gap-3 ${tab.wide ? "lg:landscape:max-w-[90rem]" : ""}`} style=${fit ? null : "padding-bottom:calc(var(--dock-h) + var(--island-h,0px) + 1.5rem)"}>
       <${TabView} tab=${tab} />
     </main>

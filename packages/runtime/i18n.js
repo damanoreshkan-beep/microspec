@@ -169,6 +169,7 @@ export const SYS = {
   lettersErase: { en: "Erase a letter", uk: "Стерти літеру", ru: "Стереть букву" },
   lettersClear: { en: "Clear the letters", uk: "Стерти всі літери", ru: "Стереть все буквы" },
   lettersSwitch: { en: "Other alphabet", uk: "Інша абетка", ru: "Другой алфавит" },
+  openItem: { en: "Open", uk: "Відкрити", ru: "Открыть" },
   payTitle: { en: "Top up", uk: "Поповнити", ru: "Пополнить" },
   payWith: { en: "Pay with", uk: "Чим платити", ru: "Чем платить" },
   payDo: { en: "Pay {price}", uk: "Сплатити {price}", ru: "Оплатить {price}" },

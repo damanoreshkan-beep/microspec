@@ -52,7 +52,7 @@ Every tab has: `id`, `type`, `icon` (lucide, for dock), `label` (i18n key, dock 
 
 | `type` | View | Extra fields |
 |---|---|---|
-| `list` | scrollable cards | `card` (req), `search`, `searchKey`, `statusKey`, `source`, `sections`, `clientFilters`, `banner`, `empty` |
+| `list` | a comb: items laid from the centre outward by what the person can hold on to (runtime/near.js — last open and how often, the item's own moment, its weight, saved, the source rank); sections are territories; the header's letters search it | `card` (req), `search`, `searchKey`, `statusKey`, `source`, `sections`, `clientFilters`, `banner`, `empty` |
 | `converter` | currency converter | `codeField`, `rateField`, `base` |
 | `dashboard` | hero + strip + daily list | `hero` (req), `strip`, `days` |
 | `tool` | a custom app-supplied view (sensor/instrument apps) | `view` (req), `needs` |
@@ -65,8 +65,8 @@ Every tab has: `id`, `type`, `icon` (lucide, for dock), `label` (i18n key, dock 
 ```json
 {
   "id": "feed", "type": "list", "icon": "lucide:newspaper", "label": "dockFeed",
-  "search": true,            // render search box + status line
-  "searchFetch": true,       // OPTIONAL (search family): search box drives a real refetch (query → data.js as filters.q)
+  "search": true,            // the comb is searched by the header's letters (letters.js)
+  "searchFetch": true,       // OPTIONAL (search family): the typed letters drive a real refetch (query → data.js as filters.q); every key is lit
   "prompt": { "icon": "lucide:search", "text": "searchPrompt", "hint": "searchPromptHint" }, // searchFetch pre-query empty-state
   "searchKey": "search",     // i18n key for placeholder (default "search")
   "statusKey": "statusCounts", // i18n key for status line (default "status")
@@ -82,7 +82,7 @@ Every tab has: `id`, `type`, `icon` (lucide, for dock), `label` (i18n key, dock 
 - `statusKey` is interpolated with **all of `meta`** plus `{date}`. So `"statusCounts": "{bron} of {rest}"` requires `meta.bron`/`meta.rest`; `"status": "Rate · {date}"` requires `meta.date`.
 - `source:"fav"` tabs ignore `statusKey` and show `savedCount` (`{n}`) instead; search uses `searchKey`. Search matches all stringified item values.
 - `empty` overrides the default empty state (`noResults`/`noResultsHint`).
-- **`searchFetch`** (search family): the search box debounce-drives `load()` (350ms), passing the **trimmed query** to `data.js` as `filters.q`. Client-side value filtering is skipped (the server did the search). While `q` is empty, `load()` still runs with `q:""` — your `load()` should return `{ items: [] }` for empty `q`, and the runtime shows the `prompt` empty-state (default keys `searchPrompt`/`searchPromptHint`) instead of "no results". A non-empty query with 0 hits falls through to the normal `empty`/`noResults` state. Pairs naturally with top-level `detail` (tap a result → in-app article page). Powers `wiki`.
+- **`searchFetch`** (search family): the typed letters debounce-drive `load()` (350ms), passing the **trimmed query** to `data.js` as `filters.q`. Client-side value filtering is skipped (the server did the search). While `q` is empty, `load()` still runs with `q:""` — your `load()` should return `{ items: [] }` for empty `q`, and the runtime shows the `prompt` empty-state (default keys `searchPrompt`/`searchPromptHint`) instead of "no results". A non-empty query with 0 hits falls through to the normal `empty`/`noResults` state. Pairs naturally with top-level `detail` (tap a result → in-app article page). Powers `wiki`.
 
 ---
 

@@ -269,8 +269,9 @@ overflows.
 
 ## Systemic capabilities (declare in the spec — reusable across apps)
 
-Layouts `feed`/`row`/`grid`/`table` · `detail` · `search`/`searchFetch` · `paginate` (infinite scroll) ·
-`sort` (persisted segmented control) · `filters` types `select`/`toggle`/`segment`/`range`/`multi`
+Layouts `feed`/`row`/`grid`/`table`, each laid as a comb (the layout is the cell's accessible twin) · `detail` ·
+`search`/`searchFetch` (the header's letters) · `paginate` (the comb fills itself, then grows at its edge) ·
+`sort` (its first option's field is the comb's weight; there are no sort buttons) · `filters` types `select`/`toggle`/`segment`/`range`/`multi`
 (persisted) · `stream` (live source) · `detail.actions[].play` (in-app video: wakeLock + PiP + fullscreen + resume, all runtime-owned) · `chart` (SVG heat bars) · table columns
 (`heat`/`sub`/`lg`/`muted`/`mono`/`align`/`format`) · `translate` · `enrich` · date `format`
 `ago`/`when`/`since`. Add a capability to the schema+runtime once; every app reuses it. See `SCHEMA.md`.

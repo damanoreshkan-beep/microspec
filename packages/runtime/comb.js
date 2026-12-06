@@ -507,6 +507,9 @@ export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading 
     iconPlan.cols, iconPlan.tileW, textPlan.cols, textPlan.tileW, textPlan.tileH, 0, iconPlan.size, textPlan.size];
   return html`<div ref=${(el) => { m.root = el; }} data-comb="gl" data-comb-ready=${ready ? "1" : null} data-comb-focus=${focusId || null} data-comb-group=${groupId || null} data-comb-zoom=${level} data-comb-open=${opened ? "1" : null} class="contents">
     <${MachineStage} wasm=${WASM()} shader=${FRAG()} seed=${0.37} cells=${1} params=${params} cam=${() => m.icons} tex2=${text || null} tex3=${win || null} aux=${loading ? 1 : 0} dprMax=${3} onReady=${onReady} onState=${onState} onHud=${onHud} hudHz=${60} zClass=${zClass} />
-    <div data-comb-twin class="sr-only">${items.map((it, i) => renderCell(it, i, "gl"))}</div>
+    <div data-comb-twin class="sr-only">${items.map((it, i) => [
+      groups.length && it.group != null && (i === 0 || items[i - 1].group !== it.group) && groups[it.group]?.name ? html`<h3 key=${`g${it.group}`} data-comb-shelf>${groups[it.group].name}</h3>` : null,
+      renderCell(it, i, "gl"),
+    ])}</div>
   </div>`;
 }

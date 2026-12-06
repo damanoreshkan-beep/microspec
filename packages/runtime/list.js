@@ -264,14 +264,19 @@ function Row({ item: it, tab, heat, i }) {
 
 function FreeLetters({ names }) { useLetters(names, true); return null; }
 
-function Caption({ item: it, tab }) {
+function Caption({ item: it, tab, shelf }) {
   const t = useStore(A.S.t), fav = useStore(A.S.fav), loc = useStore(A.S.locale);
   const card = tab.card, on = !!fav[A.favKey(it)];
   const line = lineOf(it, card, t, loc);
+  const when = card.subtitle && card.meta ? metaText(card.meta, it, t, loc) : null;
+  const body = card.body ? field(it, card.body, loc) : null;
   return html`<div data-open-caption data-item=${keyOf(card)(it)} class="ms-stage z-10 pointer-events-none flex flex-col justify-end items-center px-6 pb-3">
     <div class="w-full max-w-[22rem] flex flex-col items-center text-center gap-1.5">
+      ${shelf ? html`<span data-open-shelf class="font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-muted">${shelf}</span>` : null}
       <h3 class="font-bold text-[1.35rem] leading-tight tracking-tight line-clamp-2 break-words">${titleOf(it, card, loc)}</h3>
       ${line ? html`<p class="text-[0.85rem] leading-snug text-muted line-clamp-2">${line}</p>` : null}
+      ${when ? html`<p data-open-when class="text-[0.85rem] leading-snug tabular-nums">${when}</p>` : null}
+      ${body ? html`<p data-open-body class="text-[0.85rem] leading-snug text-muted line-clamp-3">${body}</p>` : null}
       ${card.badges?.length ? html`<div class="flex flex-wrap justify-center gap-1"><${Badges} item=${it} badges=${card.badges} /></div>` : null}
       <div class="flex items-center gap-2 pointer-events-auto mt-0.5">
         ${A.spec.fav ? html`<button type="button" data-bloom-fav aria-pressed=${on} aria-label=${on ? T(t, "unfavAria") : T(t, "favAria")} class=${`btn btn-ghost btn-circle min-h-10 ms-press ${on ? "text-primary" : ""}`} onClick=${() => A.toggleFav(it)}>${Icon(`lucide:bookmark${on ? "-check" : ""}`, "text-xl")}</button>` : null}
@@ -374,7 +379,7 @@ export function ListView({ tab }) {
     <${Comb} items=${items} groups=${groups} cell=${cellOf} top=${top} loading=${!!data.loading && !items.length} letters=${!tab.searchFetch}
       onOpen=${(c) => { const it = byKey.get(c.id); if (it && openable(it, card)) openItem(it, card); }} onFocus=${onFocus}
       onBloom=${(c) => setBloom(c ? c.id : null)} />
-    ${open ? html`<${Caption} item=${open} tab=${tab} />` : null}
+    ${open ? html`<${Caption} item=${open} tab=${tab} shelf=${tab.sections ? groups[items.find((c) => c.id === bloom)?.group ?? -1]?.name : null} />` : null}
   </div>`;
 }
 

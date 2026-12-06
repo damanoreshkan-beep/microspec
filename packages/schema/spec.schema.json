@@ -627,6 +627,10 @@
             "type": "boolean",
             "description": "Single-screen tab: the page must NEVER scroll while it is active, at any viewport height. The runtime puts .ms-fit on <html> (theme.css sizes #view off --hdr-h/--dock-h) and the verify gate asserts zero vertical overflow across the whole breakpoint matrix, including landscape. Use for instruments/tools whose controls belong on one screen; content that cannot fit compacts via the --ms-* density tokens or moves into a Sheet. Do NOT set it on a tab that renders a list."
           },
+          "wide": {
+            "type": "boolean",
+            "description": "tool only (OPTIONAL) — on a landscape screen at least 64rem wide the view leaves the 36rem reading column and spans up to 90rem, for a control surface laid out in columns (a tablet or desktop dashboard). Phones and portrait screens keep the column."
+          },
           "icon": {
             "type": "string",
             "minLength": 1,

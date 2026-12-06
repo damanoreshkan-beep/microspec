@@ -462,6 +462,7 @@ export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading 
   useEffect(() => {
     const api = m.api; if (!api || !letters || m.prefixSeen === prefix) return;
     const was = m.prefixSeen; m.prefixSeen = prefix; if (was === undefined) return;
+    if (m.bloomed) { m.bloomed = false; setOpened(false); m.onBloom?.(null); }
     m.goal = 0; try { api.exports.set(PARAM.goal, 0); } catch { }
   }, [prefix, ready]);
   useEffect(() => { const api = m.api; if (!api || zoom == null) return; try { api.exports.set(PARAM.zoom, zoom | 0); } catch { } }, [zoom, ready]);

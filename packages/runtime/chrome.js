@@ -8,6 +8,7 @@ import { SHEET_BOX } from "./ui.js";
 import { useSheetDrag } from "./gesture.js";
 import { A, Icon, debouncedLoad, watchOf, isIOS } from "./render-ctx.js";
 import { SearchField } from "./list.js";
+import { Letters, $prefix } from "./letters.js";
 
 export function FilterChips() {
   const t = useStore(A.S.t), filters = useStore(A.S.filters);
@@ -136,12 +137,16 @@ export function AppBar() {
   const cur = useStore(A.S.tab), searchOpen = useStore(A.S.searchOpen);
   const tab = A.spec.tabs.find((x) => x.id === cur) || A.spec.tabs[0];
   const searchable = tab?.type === "list" && !!tab.search;
-  useEffect(() => { if (A.S.searchOpen.get()) A.S.searchOpen.set(false); }, [cur]);
+  useEffect(() => { if (A.S.searchOpen.get()) A.S.searchOpen.set(false); $prefix.set(""); }, [cur]);
+  const prefix = useStore($prefix);
+  const title = prefix
+    ? html`<button type="button" data-prefix class="block truncate max-w-full text-left" aria-label=${sys("lettersClear", loc)} onClick=${() => $prefix.set("")}>${prefix}<span class="ms-caret" aria-hidden="true"></span></button>`
+    : T(t, "title");
   const fold = () => { A.S.query.set(""); if (tab?.searchFetch) debouncedLoad(); A.S.searchOpen.set(false); };
   if (searchable && searchOpen) {
     return html`<header ref=${hdrRef} class="navbar sticky top-0 z-30 px-4 gap-1" style="padding-top:var(--ms-safe-top)"><${SearchField} tab=${tab} /><button id="search-close" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${T(t, "close")} onClick=${fold}>${Icon("lucide:x", "text-xl")}</button></header>`;
   }
-  return html`<header ref=${hdrRef} class="navbar sticky top-0 z-30 px-4 gap-1" style="padding-top:var(--ms-safe-top)"><div class="flex-1 min-w-0"><span data-title class="block truncate">${T(t, "title")}</span></div><${Battery} />${watchOf(cur)?.source ? html`<button id="watch-btn" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${sys("watchRow", loc)} onClick=${() => A.S.screen.set("watch")}>${Icon("lucide:bell", "text-xl")}</button>` : null}${searchable ? html`<input id="filter" type="search" class="hidden" tabindex="-1" aria-hidden="true" onInput=${(e) => { A.S.query.set(e.target.value); if (tab.searchFetch) debouncedLoad(); }} /><button id="search-btn" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${T(t, tab.searchKey || "search")} onClick=${() => A.S.searchOpen.set(true)}>${Icon("lucide:search", "text-xl")}</button>` : null}<button id="qr-open" class="btn btn-ghost btn-sm btn-circle shrink-0 hidden lg:inline-flex" aria-label=${qL.open} onClick=${() => A.S.qrOpen.set(true)}>${Icon("lucide:smartphone", "text-xl")}</button>${A.spec.filters ? html`<button id="filter-btn" class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "ariaFilter")} onClick=${() => A.S.sheet.set(true)}>${Icon("lucide:sliders-horizontal", "text-xl")}</button>` : null}${A.canRefresh ? html`<button id="refresh" class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "refresh")} onClick=${() => A.load()}>${Icon("lucide:rotate-cw", "text-xl")}</button>` : null}</header>`;
+  return html`<header ref=${hdrRef} class="navbar sticky top-0 z-30 px-4 gap-1" style="padding-top:var(--ms-safe-top)"><div class="flex-1 min-w-0"><span data-title class="block truncate">${title}</span></div><${Battery} />${watchOf(cur)?.source ? html`<button id="watch-btn" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${sys("watchRow", loc)} onClick=${() => A.S.screen.set("watch")}>${Icon("lucide:bell", "text-xl")}</button>` : null}${searchable ? html`<input id="filter" type="search" class="hidden" tabindex="-1" aria-hidden="true" onInput=${(e) => { A.S.query.set(e.target.value); if (tab.searchFetch) debouncedLoad(); }} /><button id="search-btn" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${T(t, tab.searchKey || "search")} onClick=${() => A.S.searchOpen.set(true)}>${Icon("lucide:search", "text-xl")}</button>` : null}<button id="qr-open" class="btn btn-ghost btn-sm btn-circle shrink-0 hidden lg:inline-flex" aria-label=${qL.open} onClick=${() => A.S.qrOpen.set(true)}>${Icon("lucide:smartphone", "text-xl")}</button>${A.spec.filters ? html`<button id="filter-btn" class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "ariaFilter")} onClick=${() => A.S.sheet.set(true)}>${Icon("lucide:sliders-horizontal", "text-xl")}</button>` : null}${A.canRefresh ? html`<button id="refresh" class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "refresh")} onClick=${() => A.load()}>${Icon("lucide:rotate-cw", "text-xl")}</button>` : null}<${Letters} locale=${loc} /></header>`;
 }
 
 export function QrModal() {

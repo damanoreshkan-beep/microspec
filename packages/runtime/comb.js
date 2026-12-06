@@ -23,8 +23,9 @@
  * ```
  *
  * ## What it exports
- * - {@link Comb} — the display: `{ items, groups, cell, focus, zoom, onOpen, onFocus, onSettle, onReady, top = 0,
- *   bottom = 0, zClass = "z-0" }`. `items` is the ordered set, GROUP-MAJOR, index 0 at the centre:
+ * - {@link Comb} — the display: `{ items, groups, cell, focus, zoom, letters = true, onOpen, onFocus, onSettle, onReady,
+ *   top = 0, bottom = 0, zClass = "z-0" }`. `letters` publishes the names to the header's keyboard (letters.js) and
+ *   shows only the items whose word starts carry the typed letters, the first of them at the centre. `items` is the ordered set, GROUP-MAJOR, index 0 at the centre:
  *   `{ id, name, subtitle?, icon?, window?, color?, mark?, form?, group? }` — `window` a picture URL (or
  *   `{ dark, light }`) that fills the open cell's form when the lens rests on it; `subtitle` the card's line (a slogan, a first
  *   sentence), `icon` a same-origin picture URL (null = the theme's material fills the form), `color` the halo's and
@@ -93,6 +94,8 @@ import { hasWebGL2 } from "./glstage.js";
 import { pathOf, shapeOf } from "./shape.js";
 import { gate } from "./gate.js";
 import { haptic } from "./sensors.js";
+import { useStore } from "@nanostores/preact";
+import { $letterNames, $prefix, nextOf } from "./letters.js";
 
 /** Eight rings — 1 + 6 + 12 + … + 48 cells; the machine's site map is 17 × 17. */
 export const COMB_MAX = 217;
@@ -360,7 +363,14 @@ const iconCols = (n) => (n <= 16 ? 4 : n <= 64 ? 8 : 16);
  * @param props see the module note
  * @returns the stage, the twin (or the fallback lattice)
  */
-export function Comb({ items = [], groups = [], cell, focus, zoom, loading = false, onOpen, onFocus, onSettle, onBloom, onReady: onApi, top = 0, bottom = 0, zClass = "z-0" }) {
+export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading = false, letters = true, onOpen, onFocus, onSettle, onBloom, onReady: onApi, top = 0, bottom = 0, zClass = "z-0" }) {
+  const prefix = useStore($prefix);
+  const nameKey = all.map((it) => it.name).join("\n");
+  const names = useMemo(() => all.map((it) => it.name), [nameKey]);
+  const hits = useMemo(() => (letters && prefix ? nextOf(names, prefix).hits : null), [names, prefix, letters]);
+  const items = hits && hits.length ? hits.map((i) => all[i]) : all;
+  useEffect(() => { if (letters) $letterNames.set(names); }, [names, letters]);
+  useEffect(() => () => { if (letters) $letterNames.set([]); }, []);
   const gl = useMemo(() => (typeof document !== "undefined" ? hasWebGL2() : false), []);
   const [mode, setMode] = useState(gl ? "gl" : "dom");
   const [focusId, setFocusId] = useState("");
@@ -449,6 +459,11 @@ export function Comb({ items = [], groups = [], cell, focus, zoom, loading = fal
     m.goal = idx;
     try { api.exports.set(PARAM.goal, idx); } catch { }
   }, [focus, ready, items.length]);
+  useEffect(() => {
+    const api = m.api; if (!api || !letters || m.prefixSeen === prefix) return;
+    const was = m.prefixSeen; m.prefixSeen = prefix; if (was === undefined) return;
+    m.goal = 0; try { api.exports.set(PARAM.goal, 0); } catch { }
+  }, [prefix, ready]);
   useEffect(() => { const api = m.api; if (!api || zoom == null) return; try { api.exports.set(PARAM.zoom, zoom | 0); } catch { } }, [zoom, ready]);
 
   const onReady = (api) => { m.api = api; setReady(true); onApi?.(api); };

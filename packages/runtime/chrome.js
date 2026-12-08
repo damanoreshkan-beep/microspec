@@ -83,9 +83,10 @@ function usePublishedChrome(kind) {
       s.setProperty("--dock-w", rail ? `${el.offsetWidth}px` : "0px");
     };
     apply();
-    const ro = new ResizeObserver(apply);
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, []);
   return ref;
 }

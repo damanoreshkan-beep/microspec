@@ -170,8 +170,9 @@ export function Segmented({ items, value, onChange, variant = "solid", size = "m
       if (next !== compactRef.current) setCompact(next);
     };
     decide();
-    const ro = new ResizeObserver(decide); ro.observe(rail);
-    return () => ro.disconnect();
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(decide); }); ro.observe(rail);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, [demotable, labelKey, compact]);
   const pad = sm ? "px-2.5 py-1" : "px-3.5 py-1.5";
   const txt = sm ? "text-[0.78rem]" : "text-sm";
@@ -230,9 +231,10 @@ export function Island({ children, className = "", tag = "div", pinned = false, 
   useLayoutEffect(() => {
     if (!bottom || !box.current || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement.style, el = box.current;
-    const ro = new ResizeObserver(() => root.setProperty("--island-h", `${Math.ceil(el.getBoundingClientRect().height + 8)}px`));
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => root.setProperty("--island-h", `${Math.ceil(el.getBoundingClientRect().height + 8)}px`)); });
     ro.observe(el);
-    return () => { ro.disconnect(); root.removeProperty("--island-h"); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); root.removeProperty("--island-h"); };
   }, [bottom]);
   if (pinned) {
     const pos = at === "top"

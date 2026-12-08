@@ -321,8 +321,9 @@ export function ListView({ tab }) {
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure); ro.observe(document.body);
-    return () => ro.disconnect();
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); }); ro.observe(document.body);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, [tab, !!card, !!data.items?.length, !!data.error, !!q]);
 
   const all = useMemo(() => {

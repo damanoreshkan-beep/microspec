@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 42,
+  "bridgeVersion": 43,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh"],
@@ -2339,13 +2339,13 @@
       "kind": "call",
       "minBridge": 42,
       "android": [],
-      "summary": "Show a full-screen image over everything through the overlay, or clear it with on=false. The image is base64 PNG or JPEG in data; fit contain letterboxes, cover fills. Needs the overlay access.",
+      "summary": "Show a full-screen image over everything through the overlay, or clear it with on=false. The image is base64 PNG, JPEG, GIF or WebP in data; an animated GIF or WebP plays in a loop. fit contain letterboxes, cover fills. Needs the overlay access.",
       "args": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "on": { "type": "boolean", "description": "Off clears the image." },
-          "data": { "type": "string", "description": "Base64 PNG or JPEG bytes." },
+          "data": { "type": "string", "description": "Base64 PNG, JPEG, GIF or WebP bytes; animated GIF and WebP loop." },
           "fit": { "type": "string", "enum": ["contain", "cover"], "description": "contain letterboxes, cover crops to fill." }
         }
       },
@@ -2448,6 +2448,47 @@
         }
       },
       "mock": { "taps": 0, "recent": 0, "triple": false }
+    },
+    {
+      "id": "control.zones",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 43,
+      "android": [],
+      "summary": "Touch zones over the whole screen through one transparent catcher above everything. Each zone has a key and a rectangle in fractions 0..1 of the real screen; a touch that lands inside a zone pushes its key to the queue control.events drains, and touches outside every zone are swallowed. A new call replaces the zones; on false removes the catcher. Needs the overlay access.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "False removes the catcher." },
+          "zones": {
+            "type": "array",
+            "description": "The touch zones; the first zone that holds the touch wins.",
+            "items": {
+              "type": "object",
+              "required": ["key", "x", "y", "w", "h"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string", "description": "The event key a touch in this zone pushes." },
+                "x": { "type": "number", "minimum": 0, "maximum": 1, "description": "Left edge, fraction of the screen width." },
+                "y": { "type": "number", "minimum": 0, "maximum": 1, "description": "Top edge, fraction of the screen height." },
+                "w": { "type": "number", "minimum": 0, "maximum": 1, "description": "Width, fraction of the screen width." },
+                "h": { "type": "number", "minimum": 0, "maximum": 1, "description": "Height, fraction of the screen height." }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on", "zones"],
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "zones": { "type": "integer", "description": "How many zones the catcher holds." }
+        }
+      },
+      "mock": { "on": true, "zones": 0 }
     },
     {
       "id": "control.events",

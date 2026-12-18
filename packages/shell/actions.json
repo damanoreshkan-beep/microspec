@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 43,
+  "bridgeVersion": 44,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh"],
@@ -2489,6 +2489,34 @@
         }
       },
       "mock": { "on": true, "zones": 0 }
+    },
+    {
+      "id": "control.audio",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 44,
+      "android": [],
+      "summary": "Play an audio clip (base64 MP3, OGG or WAV in data) through the device player, replacing any clip already playing, or stop it with on=false. stream media (default) plays on the media volume, alarm on the alarm volume so it sounds in silent mode, earpiece routes the voice to the call earpiece at the ear instead of the loudspeaker. loop repeats until stopped; a clip that ends on its own pushes the key audio.end to the queue control.events drains.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "False stops and releases the player." },
+          "data": { "type": "string", "description": "Base64 MP3, OGG or WAV bytes." },
+          "stream": { "type": "string", "enum": ["media", "alarm", "earpiece"], "description": "media plays on the media volume, alarm on the alarm volume, earpiece through the call earpiece; default media." },
+          "loop": { "type": "boolean", "description": "Repeat until stopped; default false." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on"],
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "ms": { "type": "integer", "description": "Clip duration in milliseconds." }
+        }
+      },
+      "mock": { "on": true, "ms": 0 }
     },
     {
       "id": "control.events",

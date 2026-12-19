@@ -47,7 +47,7 @@ export async function bootBrowser(dev = DEVICES.s25ultra) {
     headless: Deno.env.get("HEADFUL") === "1" ? false : true,
     args: [
       "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage",
-      "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+      "--enable-unsafe-swiftshader",
       `--window-size=${dev.width},${dev.height}`, `--force-device-scale-factor=${dev.dpr}`, "--hide-scrollbars",
       ...(dev.mobile ? [`--user-agent=${MOBILE_UA}`] : []),
     ],

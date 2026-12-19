@@ -17,7 +17,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 107 actions (bridge 45).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 109 actions (bridge 46).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -47,7 +47,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 107 actions (bridge 45).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 109 actions (bridge 46).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -58,7 +58,7 @@
  * @module
  */
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE: 45;
+export const CATALOGUE_BRIDGE: 46;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -1213,6 +1213,11 @@ export const ACTIONS: {
             peerCount: number;
             myPeerID: string;
             nick: string;
+            bridge: boolean;
+            peers: {
+                peerID: string;
+                nick: string;
+            }[];
         };
     };
     "mesh.setNick": {
@@ -1234,6 +1239,27 @@ export const ACTIONS: {
         };
     };
     "mesh.sendPrivate": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            ok: boolean;
+        };
+    };
+    "mesh.bridge": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            on: boolean;
+            token: string;
+            peerID: string;
+            nick: string;
+        };
+    };
+    "mesh.call": {
         capability: string;
         kind: string;
         minBridge: number;

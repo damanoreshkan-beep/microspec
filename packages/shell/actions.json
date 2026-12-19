@@ -1,9 +1,9 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 45,
+  "bridgeVersion": 46,
   "flavours": {
     "godot": ["godot"],
-    "mesh": ["mesh"],
+    "mesh": ["mesh", "os"],
     "flash": ["flash"],
     "audit": ["os"],
     "control": ["os"]
@@ -3725,10 +3725,10 @@
       "kind": "call",
       "minBridge": 35,
       "android": [],
-      "summary": "A snapshot of the mesh: whether it is running, how many peers are reachable, this node's id and nickname.",
+      "summary": "A snapshot of the mesh: whether it is running, how many peers are reachable and which (peers, from bridge 46), this node's id and nickname, and whether the mesh bridge answers control calls (bridge, from bridge 46).",
       "args": { "type": "object", "additionalProperties": false, "properties": {} },
-      "result": { "type": "object", "additionalProperties": false, "properties": { "running": { "type": "boolean" }, "peerCount": { "type": "integer" }, "myPeerID": { "type": "string" }, "nick": { "type": "string" } } },
-      "mock": { "running": true, "peerCount": 2, "myPeerID": "anon4f2a", "nick": "anon4f2a" }
+      "result": { "type": "object", "additionalProperties": false, "properties": { "running": { "type": "boolean" }, "peerCount": { "type": "integer" }, "myPeerID": { "type": "string" }, "nick": { "type": "string" }, "bridge": { "type": "boolean" }, "peers": { "type": "array", "items": { "type": "object", "properties": { "peerID": { "type": "string" }, "nick": { "type": "string" } } } } } },
+      "mock": { "running": true, "peerCount": 2, "myPeerID": "anon4f2a", "nick": "anon4f2a", "bridge": false, "peers": [ { "peerID": "5aa3", "nick": "anon5aa3" }, { "peerID": "0f68", "nick": "anon0f68" } ] }
     },
     {
       "id": "mesh.setNick",
@@ -3761,6 +3761,28 @@
       "summary": "Send a Noise end-to-end encrypted message to one peer. A session is established on first send.",
       "args": { "type": "object", "required": ["peerID", "text"], "additionalProperties": false, "properties": { "peerID": { "type": "string" }, "text": { "type": "string" } } },
       "result": { "type": "object", "additionalProperties": false, "properties": { "ok": { "type": "boolean" } } },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "mesh.bridge",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 46,
+      "android": [],
+      "summary": "Open or close the mesh bridge: while on, a peer that sends a private (Noise) message carrying this device's bridge token can run one control call here, the same calls the loopback MCP server answers. Large requests and results travel in acknowledged parts. Needs mesh.start first. Returns the bridge token (the one the loopback server uses, created when missing) for the caller to hand to the controlling device.",
+      "args": { "type": "object", "required": ["on"], "additionalProperties": false, "properties": { "on": { "type": "boolean" } } },
+      "result": { "type": "object", "required": ["on"], "additionalProperties": false, "properties": { "on": { "type": "boolean" }, "token": { "type": "string" }, "peerID": { "type": "string" }, "nick": { "type": "string" } } },
+      "mock": { "on": true, "token": "0000000000000000", "peerID": "anon4f2a", "nick": "anon4f2a" }
+    },
+    {
+      "id": "mesh.call",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 46,
+      "android": [],
+      "summary": "Run one control call on a peer whose mesh bridge is on: name is an MCP tool name (vibrate) or an action id (control.vibrate), args its arguments, tok the peer's bridge token. Request and result travel as private (Noise) messages in acknowledged parts, so a large body (an image, a clip) takes minutes; timeout is in seconds, default 300. Resolves with the peer's result.",
+      "args": { "type": "object", "required": ["peer", "tok", "name"], "additionalProperties": false, "properties": { "peer": { "type": "string", "description": "The peer id from mesh.state peers." }, "tok": { "type": "string", "description": "The peer's bridge token." }, "name": { "type": "string" }, "args": { "type": "object" }, "timeout": { "type": "integer", "minimum": 1 } } },
+      "result": { "type": "object", "description": "The result of the call on the peer." },
       "mock": { "ok": true }
     },
     {

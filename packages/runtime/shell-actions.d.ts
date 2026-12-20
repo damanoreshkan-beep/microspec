@@ -17,7 +17,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 120 actions (bridge 50).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 125 actions (bridge 51).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -47,7 +47,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 120 actions (bridge 50).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 125 actions (bridge 51).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -58,7 +58,7 @@
  * @module
  */
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE: 50;
+export const CATALOGUE_BRIDGE: 51;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -437,6 +437,9 @@ export const ACTIONS: {
             a3: string;
             type: number;
             subtype: number;
+            kind: string;
+            bssid: string;
+            ssid: string;
             rssi: number;
             ch: number;
         };
@@ -1419,5 +1422,57 @@ export const ACTIONS: {
             msgId: string;
             state: string;
         };
+    };
+    "rf.tx": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            sent: number;
+            reps: number;
+            bytes: number;
+            channel: number;
+        };
+    };
+    "rf.deauth": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            sent: number;
+            reps: number;
+            ap: string;
+            client: string;
+            channel: number;
+            frame: string;
+        };
+    };
+    "calendar.add": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: string[];
+        mock: {
+            eventId: number;
+            calendarId: number;
+            begin: number;
+            end: number;
+        };
+    };
+    "wmesh.start": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {};
+    };
+    "wmesh.state": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {};
     };
 };

@@ -18,7 +18,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 120 actions (bridge 50).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 125 actions (bridge 51).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -30,7 +30,7 @@
  */
 // Run `deno task shell` after changing the catalogue; `--check` gates it before every push.
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE = 50;
+export const CATALOGUE_BRIDGE = 51;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -481,6 +481,9 @@ export const ACTIONS = {
       "a3": "b0:be:76:fd:17:26",
       "type": 0,
       "subtype": 8,
+      "kind": "ap",
+      "bssid": "b0:be:76:fd:17:26",
+      "ssid": "Home",
       "rssi": -43,
       "ch": 6
     }
@@ -1551,5 +1554,59 @@ export const ACTIONS = {
       "msgId": "d2",
       "state": "read"
     }
+  },
+  "rf.tx": {
+    "capability": "usb",
+    "kind": "call",
+    "minBridge": 51,
+    "android": [],
+    "mock": {
+      "sent": 1,
+      "reps": 1,
+      "bytes": 26,
+      "channel": 6
+    }
+  },
+  "rf.deauth": {
+    "capability": "usb",
+    "kind": "call",
+    "minBridge": 51,
+    "android": [],
+    "mock": {
+      "sent": 8,
+      "reps": 8,
+      "ap": "b0:be:76:fd:17:26",
+      "client": "ff:ff:ff:ff:ff:ff",
+      "channel": 6,
+      "frame": "deauth"
+    }
+  },
+  "calendar.add": {
+    "capability": "control",
+    "kind": "call",
+    "minBridge": 51,
+    "android": [
+      "WRITE_CALENDAR"
+    ],
+    "mock": {
+      "eventId": 1,
+      "calendarId": 1,
+      "begin": 0,
+      "end": 0
+    }
+  },
+  "wmesh.start": {
+    "capability": "usb",
+    "kind": "call",
+    "minBridge": 51,
+    "android": [],
+    "mock": {}
+  },
+  "wmesh.state": {
+    "capability": "usb",
+    "kind": "call",
+    "minBridge": 51,
+    "android": [],
+    "mock": {}
   }
 };

@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 50,
+  "bridgeVersion": 51,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh", "os"],
@@ -1443,7 +1443,7 @@
       "kind": "subscribe",
       "minBridge": 49,
       "android": [],
-      "summary": "Every 802.11 frame the attached RTL8852AU hears on one channel, one small object per frame: the three addresses, type/subtype and the PPDU RSSI — no payload. Read natively off EP 0x84 and parsed from the RX descriptor; the channel is re-locked every 300 ms dwell as the terminal driver does. Needs rf.attach first; cancel stops the reader.",
+      "summary": "Every 802.11 frame the attached RTL8852AU hears on one channel, one small object per frame: the three addresses, type/subtype and the PPDU RSSI, plus kind (ap or client, so a radar can tell routers from stations), the BSSID and, from a beacon or probe response, the SSID — no payload. Read natively off EP 0x84 and parsed from the RX descriptor; the channel is re-locked every 300 ms dwell as the terminal driver does. Needs rf.attach first; cancel stops the reader.",
       "args": {
         "type": "object",
         "additionalProperties": false,
@@ -1460,12 +1460,15 @@
           "a3": { "type": "string", "description": "Third address (the BSSID on a beacon)." },
           "type": { "type": "integer", "description": "0 management, 1 control, 2 data." },
           "subtype": { "type": "integer" },
+          "kind": { "type": "string", "enum": ["ap", "client"], "description": "ap for a frame a router sends (beacon, probe response, from-DS data), client otherwise." },
+          "bssid": { "type": "string", "description": "The BSSID this frame belongs to, chosen from the three addresses by frame type and the to/from-DS bits." },
+          "ssid": { "type": "string", "description": "Network name from a beacon or probe response; absent when the frame carries none or the SSID is hidden." },
           "rssi": { "type": "integer", "description": "dBm from the latest PPDU status. Absent until the chip has reported one." },
           "ch": { "type": "integer" },
           "ack": { "type": "boolean", "description": "The bridge received the subscribe call, emitted before any logic runs." }
         }
       },
-      "mock": { "a1": "ff:ff:ff:ff:ff:ff", "a2": "b0:be:76:fd:17:26", "a3": "b0:be:76:fd:17:26", "type": 0, "subtype": 8, "rssi": -43, "ch": 6 }
+      "mock": { "a1": "ff:ff:ff:ff:ff:ff", "a2": "b0:be:76:fd:17:26", "a3": "b0:be:76:fd:17:26", "type": 0, "subtype": 8, "kind": "ap", "bssid": "b0:be:76:fd:17:26", "ssid": "Home", "rssi": -43, "ch": 6 }
     },
     {
       "id": "rf.detach",
@@ -3962,6 +3965,61 @@
       "args": { "type": "object", "additionalProperties": false, "properties": {} },
       "result": { "type": "object", "additionalProperties": false, "properties": { "msgId": { "type": "string" }, "state": { "type": "string", "enum": ["sent", "delivered", "read", "queued"] } } },
       "mock": { "msgId": "d2", "state": "read" }
+    },
+    {
+      "id": "rf.tx",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "Transmit one raw 802.11 frame over the attached RTL8852AU (0b05:1997), exactly as the proven terminal TX driver does: a one-time TX calibration for the tuned channel (initcal, IQK on both chains, TSSI, live DPK), the 48-byte TX descriptor prepended, then the frame written to bulk EP 0x05 count times. Needs rf.attach first. hex is the whole frame from the Frame Control octet onward, lowercase hex, 10 to 256 bytes. channel defaults to the one currently tuned; passing one retunes and recalibrates first.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["hex"], "properties": { "hex": { "type": "string", "description": "The raw 802.11 frame as lowercase hex, 10-256 bytes." }, "count": { "type": "integer", "minimum": 1, "maximum": 256, "description": "How many times to send it, default 1." }, "channel": { "type": "integer", "description": "Channel to send on; default the tuned one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "sent": { "type": "integer", "description": "Frames the controller accepted on EP 0x05." }, "reps": { "type": "integer" }, "bytes": { "type": "integer" }, "channel": { "type": "integer" } } },
+      "mock": { "sent": 1, "reps": 1, "bytes": 26, "channel": 6 }
+    },
+    {
+      "id": "rf.deauth",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "Build and send 802.11 deauthentication (or disassociation) frames over the attached RTL8852AU, the same frame the terminal airkill driver builds: destination = client (broadcast by default, which disconnects every station), source = the adapter, BSSID = ap, reason 7 for deauth or 8 for disassoc. ap is the AP BSSID as aa:bb:cc:dd:ee:ff. Sent count times on the tuned channel, so set the AP's channel with rf.attach or rf.frames first. Authorized testing of your own network only.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["ap"], "properties": { "ap": { "type": "string", "description": "AP BSSID, lowercase aa:bb:cc:dd:ee:ff." }, "client": { "type": "string", "description": "Station to disconnect; omit for broadcast (all stations)." }, "count": { "type": "integer", "minimum": 1, "maximum": 256, "description": "Frames to send, default 8." }, "disassoc": { "type": "boolean", "description": "Send disassociation (subtype 10, reason 8) instead of deauthentication." }, "channel": { "type": "integer", "description": "Channel to send on; default the tuned one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "sent": { "type": "integer" }, "reps": { "type": "integer" }, "ap": { "type": "string" }, "client": { "type": "string" }, "channel": { "type": "integer" }, "frame": { "type": "string", "enum": ["deauth", "disassoc"] } } },
+      "mock": { "sent": 8, "reps": 8, "ap": "b0:be:76:fd:17:26", "client": "ff:ff:ff:ff:ff:ff", "channel": 6, "frame": "deauth" }
+    },
+    {
+      "id": "calendar.add",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 51,
+      "android": ["WRITE_CALENDAR"],
+      "summary": "Add one event to the device calendar through the Calendar provider. title and start (epoch milliseconds) are required; durationMin defaults to 60; calendarId picks a calendar, else the primary writable one. Needs the Calendar write permission, which the page is prompted for.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["title", "start"], "properties": { "title": { "type": "string" }, "start": { "type": "integer", "description": "Event start, epoch milliseconds." }, "durationMin": { "type": "integer", "minimum": 1, "description": "Length in minutes, default 60." }, "calendarId": { "type": "integer", "description": "Calendar to write to; default the primary visible one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "eventId": { "type": "integer" }, "calendarId": { "type": "integer" }, "begin": { "type": "integer" }, "end": { "type": "integer" } } },
+      "mock": { "eventId": 1, "calendarId": 1, "begin": 0, "end": 0 }
+    },
+    {
+      "id": "wmesh.start",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "STUB in bridge 51 — returns unavailable. Intended to carry the same mesh envelopes as mesh.start over raw 802.11 action frames through the attached RTL8852AU, so mesh_call works over Wi-Fi when the AX56 is present. Not wired yet.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": {} },
+      "mock": {}
+    },
+    {
+      "id": "wmesh.state",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "STUB in bridge 51 — returns unavailable. The Wi-Fi-carrier counterpart of mesh.state, for the 802.11 mesh over the attached RTL8852AU. Not wired yet.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": {} },
+      "mock": {}
     }
   ]
 }

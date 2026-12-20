@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 46,
+  "bridgeVersion": 47,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh", "os"],
@@ -367,8 +367,7 @@
       "args": {
         "type": "object",
         "required": [
-          "name",
-          "base64"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {
@@ -377,6 +376,7 @@
             "minLength": 1,
             "maxLength": 128
           },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
           "base64": {
             "type": "string",
             "minLength": 1,
@@ -1570,8 +1570,7 @@
       "args": {
         "type": "object",
         "required": [
-          "path",
-          "base64"
+          "path"
         ],
         "additionalProperties": false,
         "properties": {
@@ -1580,6 +1579,7 @@
             "minLength": 1,
             "maxLength": 256
           },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
           "contentType": {
             "type": "string",
             "maxLength": 128
@@ -1928,14 +1928,14 @@
         "type": "object",
         "required": [
           "uri",
-          "name",
-          "base64"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {
           "uri": {
             "type": "string"
           },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
           "docId": {
             "type": "string"
           },
@@ -2346,6 +2346,7 @@
         "properties": {
           "on": { "type": "boolean", "description": "Off clears the image." },
           "data": { "type": "string", "description": "Base64 PNG, JPEG, GIF or WebP bytes; animated GIF and WebP loop." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
           "fit": { "type": "string", "enum": ["contain", "cover"], "description": "contain letterboxes, cover crops to fill." },
           "lock": { "type": "boolean", "description": "True shows the image above the lock screen and wakes the screen; false (default) uses the overlay." }
         }
@@ -2370,6 +2371,7 @@
         "additionalProperties": false,
         "properties": {
           "data": { "type": "string", "description": "Base64 PNG or JPEG bytes." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
           "fit": { "type": "string", "enum": ["contain", "cover"] },
           "off": { "type": "boolean", "description": "Close the scene." }
         }
@@ -2506,6 +2508,7 @@
         "properties": {
           "on": { "type": "boolean", "description": "False stops and releases the player." },
           "data": { "type": "string", "description": "Base64 MP3, OGG or WAV bytes." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
           "stream": { "type": "string", "enum": ["media", "alarm", "earpiece"], "description": "media plays on the media volume, alarm on the alarm volume, earpiece through the call earpiece; default media." },
           "loop": { "type": "boolean", "description": "Repeat until stopped; default false." }
         }
@@ -3055,6 +3058,7 @@
             "type": "string",
             "maxLength": 4000
           },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -3784,6 +3788,39 @@
       "args": { "type": "object", "required": ["peer", "tok", "name"], "additionalProperties": false, "properties": { "peer": { "type": "string", "description": "The peer id from mesh.state peers." }, "tok": { "type": "string", "description": "The peer's bridge token." }, "name": { "type": "string" }, "args": { "type": "object" }, "timeout": { "type": "integer", "minimum": 1 } } },
       "result": { "type": "object", "description": "The result of the call on the peer." },
       "mock": { "ok": true }
+    },
+    {
+      "id": "assets.has",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "Which files the on-device asset store already holds, by sha256: have and missing. A scene sends only the missing ones with assets.put and then names every file by ref, so a picture or a clip crosses Wi-Fi or the mesh once and stays across restarts.",
+      "args": { "type": "object", "required": ["hashes"], "additionalProperties": false, "properties": { "hashes": { "type": "array", "items": { "type": "string" }, "description": "sha256 hashes, lowercase hex, with or without the sha256: prefix." } } },
+      "result": { "type": "object", "required": ["have", "missing"], "additionalProperties": false, "properties": { "have": { "type": "array", "items": { "type": "string" } }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "have": [], "missing": [] }
+    },
+    {
+      "id": "assets.put",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "Store one file in the asset store under its sha256. The bytes are checked against the hash before they are kept; a file already there is left as it is. control.image and control.audio then take ref in place of data.",
+      "args": { "type": "object", "required": ["hash", "data"], "additionalProperties": false, "properties": { "hash": { "type": "string", "description": "sha256 of the bytes, lowercase hex." }, "data": { "type": "string", "description": "Base64 bytes." } } },
+      "result": { "type": "object", "required": ["hash", "bytes"], "additionalProperties": false, "properties": { "hash": { "type": "string" }, "bytes": { "type": "integer" } } },
+      "mock": { "hash": "", "bytes": 0 }
+    },
+    {
+      "id": "assets.get",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "One file from the asset store by sha256, base64. Any action that takes bytes (data or base64) also takes ref, so most scenes never need to read a file back.",
+      "args": { "type": "object", "required": ["ref"], "additionalProperties": false, "properties": { "ref": { "type": "string", "description": "sha256, lowercase hex, with or without the sha256: prefix." } } },
+      "result": { "type": "object", "required": ["hash", "bytes", "base64"], "additionalProperties": false, "properties": { "hash": { "type": "string" }, "bytes": { "type": "integer" }, "base64": { "type": "string" } } },
+      "mock": { "hash": "", "bytes": 0, "base64": "" }
     },
     {
       "id": "mesh.peers",

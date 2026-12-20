@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 49,
+  "bridgeVersion": 50,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh", "os"],
@@ -3852,6 +3852,83 @@
       "args": { "type": "object", "required": ["ref"], "additionalProperties": false, "properties": { "ref": { "type": "string", "description": "sha256, lowercase hex, with or without the sha256: prefix." } } },
       "result": { "type": "object", "required": ["hash", "bytes", "base64"], "additionalProperties": false, "properties": { "hash": { "type": "string" }, "bytes": { "type": "integer" }, "base64": { "type": "string" } } },
       "mock": { "hash": "", "bytes": 0, "base64": "" }
+    },
+    {
+      "id": "scene.save",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Store a named scenario on the device: the same { do, args, wait } steps control.run takes, with pictures and clips named by asset ref. Saving under an id that exists replaces it; scenes stay across restarts and reinstalls.",
+      "args": { "type": "object", "required": ["id", "steps"], "additionalProperties": false, "properties": { "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$", "description": "Scene name." }, "steps": { "type": "array", "minItems": 1, "items": { "type": "object" }, "description": "{ do, args, wait } steps, as control.run." } } },
+      "result": { "type": "object", "required": ["id", "steps"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "steps": { "type": "integer" } } },
+      "mock": { "id": "", "steps": 0 }
+    },
+    {
+      "id": "scene.list",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "The scenes stored on the device, each with its number of steps.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "required": ["scenes"], "additionalProperties": false, "properties": { "scenes": { "type": "array", "items": { "type": "object", "required": ["id", "steps"], "properties": { "id": { "type": "string" }, "steps": { "type": "integer" } } } } } },
+      "mock": { "scenes": [] }
+    },
+    {
+      "id": "scene.drop",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Delete a stored scene. Triggers that name it stay and run nothing until a scene is saved under that id again.",
+      "args": { "type": "object", "required": ["id"], "additionalProperties": false, "properties": { "id": { "type": "string" } } },
+      "result": { "type": "object", "required": ["dropped"], "additionalProperties": false, "properties": { "dropped": { "type": "boolean" } } },
+      "mock": { "dropped": true }
+    },
+    {
+      "id": "scene.run",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Run a stored scene through control.run, replacing any run in progress. Fails with noScene when nothing is stored under the id.",
+      "args": { "type": "object", "required": ["id"], "additionalProperties": false, "properties": { "id": { "type": "string" } } },
+      "result": { "type": "object", "required": ["running"], "additionalProperties": false, "properties": { "running": { "type": "boolean" } } },
+      "mock": { "running": true }
+    },
+    {
+      "id": "trigger.set",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": ["BLUETOOTH_SCAN", "ACCESS_FINE_LOCATION"],
+      "summary": "Run a stored scene the moment the device hears a BLE beacon: an advertisement with manufacturer data under company id 0xFFFF whose payload is ASCII MS followed by the beacon id. Each run also pushes the key beacon:<id>, read with control.events; one beacon id runs at most once per 3 seconds. While any trigger exists a low-power filtered scan runs in a foreground service, through screen off, reboot and reinstall. missing names what stops the scan from hearing anything: bluetoothOff, locationOff, BLUETOOTH_SCAN, ACCESS_FINE_LOCATION, ACCESS_BACKGROUND_LOCATION (Allow all the time, needed when the scan starts while the app is off the screen), serviceStart.",
+      "args": { "type": "object", "required": ["beacon", "scene"], "additionalProperties": false, "properties": { "beacon": { "type": "string", "pattern": "^[!-~]{1,8}$", "description": "Beacon id, 1-8 printable ASCII characters." }, "scene": { "type": "string", "description": "Id of a stored scene." } } },
+      "result": { "type": "object", "required": ["beacon", "scene", "listening", "missing"], "additionalProperties": false, "properties": { "beacon": { "type": "string" }, "scene": { "type": "string" }, "listening": { "type": "boolean" }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "beacon": "", "scene": "", "listening": true, "missing": [] }
+    },
+    {
+      "id": "trigger.list",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "The beacon triggers on the device, whether the background scan is running, and what it is missing to hear beacons.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "required": ["triggers", "listening", "missing"], "additionalProperties": false, "properties": { "triggers": { "type": "array", "items": { "type": "object", "required": ["beacon", "scene"], "properties": { "beacon": { "type": "string" }, "scene": { "type": "string" } } } }, "listening": { "type": "boolean" }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "triggers": [], "listening": false, "missing": [] }
+    },
+    {
+      "id": "trigger.drop",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Remove the trigger of one beacon id. The background scan stops with the last trigger.",
+      "args": { "type": "object", "required": ["beacon"], "additionalProperties": false, "properties": { "beacon": { "type": "string" } } },
+      "result": { "type": "object", "required": ["dropped", "listening"], "additionalProperties": false, "properties": { "dropped": { "type": "boolean" }, "listening": { "type": "boolean" } } },
+      "mock": { "dropped": true, "listening": false }
     },
     {
       "id": "mesh.peers",

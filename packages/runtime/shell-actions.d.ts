@@ -17,7 +17,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 113 actions (bridge 49).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 120 actions (bridge 50).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -47,7 +47,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 113 actions (bridge 49).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 120 actions (bridge 50).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -58,7 +58,7 @@
  * @module
  */
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE: 49;
+export const CATALOGUE_BRIDGE: 50;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -1312,6 +1312,76 @@ export const ACTIONS: {
             hash: string;
             bytes: number;
             base64: string;
+        };
+    };
+    "scene.save": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            id: string;
+            steps: number;
+        };
+    };
+    "scene.list": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            scenes: any[];
+        };
+    };
+    "scene.drop": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            dropped: boolean;
+        };
+    };
+    "scene.run": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            running: boolean;
+        };
+    };
+    "trigger.set": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: string[];
+        mock: {
+            beacon: string;
+            scene: string;
+            listening: boolean;
+            missing: any[];
+        };
+    };
+    "trigger.list": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            triggers: any[];
+            listening: boolean;
+            missing: any[];
+        };
+    };
+    "trigger.drop": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            dropped: boolean;
+            listening: boolean;
         };
     };
     "mesh.peers": {

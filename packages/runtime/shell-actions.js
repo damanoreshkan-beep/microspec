@@ -18,7 +18,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 112 actions (bridge 48).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 113 actions (bridge 49).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -30,7 +30,7 @@
  */
 // Run `deno task shell` after changing the catalogue; `--check` gates it before every push.
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE = 48;
+export const CATALOGUE_BRIDGE = 49;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -468,6 +468,21 @@ export const ACTIONS = {
     "mock": {
       "attached": true,
       "channel": 6
+    }
+  },
+  "rf.frames": {
+    "capability": "usb",
+    "kind": "subscribe",
+    "minBridge": 49,
+    "android": [],
+    "mock": {
+      "a1": "ff:ff:ff:ff:ff:ff",
+      "a2": "b0:be:76:fd:17:26",
+      "a3": "b0:be:76:fd:17:26",
+      "type": 0,
+      "subtype": 8,
+      "rssi": -43,
+      "ch": 6
     }
   },
   "rf.detach": {

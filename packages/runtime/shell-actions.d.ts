@@ -17,7 +17,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 112 actions (bridge 48).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 113 actions (bridge 49).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -47,7 +47,7 @@
  *
  * ## What it exports
  * - {@link CATALOGUE_BRIDGE} — the bridge version this catalogue was generated for (what the PAGE was built against).
- * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 112 actions (bridge 48).
+ * - {@link ACTIONS} — id → `{ capability, kind, minBridge, android, mock }` for all 113 actions (bridge 49).
  * - {@link FLAVOUR_OF} / {@link FLAVOURS} — the heavier shell flavours, so the download path forwards what a
  *   spec declares instead of a hand-typed name (which is how every `mesh` app once downloaded the `full` shell).
  *
@@ -58,7 +58,7 @@
  * @module
  */
 /** The bridge version this catalogue was generated for — what the PAGE was built against. */
-export const CATALOGUE_BRIDGE: 48;
+export const CATALOGUE_BRIDGE: 49;
 /** The heavier shell FLAVOURS, capability -> the flavours that carry it. A capability absent here is carried
  *  by every flavour; one named here needs the APK built with one of its flavours, or the bridge refuses the
  *  action on the device with "capability not granted to this page". Derived so no caller re-types the list. */
@@ -424,6 +424,21 @@ export const ACTIONS: {
         mock: {
             attached: boolean;
             channel: number;
+        };
+    };
+    "rf.frames": {
+        capability: string;
+        kind: string;
+        minBridge: number;
+        android: any[];
+        mock: {
+            a1: string;
+            a2: string;
+            a3: string;
+            type: number;
+            subtype: number;
+            rssi: number;
+            ch: number;
         };
     };
     "rf.detach": {

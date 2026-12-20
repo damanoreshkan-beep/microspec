@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 48,
+  "bridgeVersion": 49,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh", "os"],
@@ -1419,7 +1419,7 @@
       "kind": "call",
       "minBridge": 32,
       "android": [],
-      "summary": "Bring the already-open RTL8852AU (0b05:1997) on air in monitor mode: firmware download + captured-config replay + live IQK/TSSI/DPK calibration, run natively (the cal is adaptive, not a static op list). Requires a COLD chip — a warm one has degraded RX — so the app must have the user replug before this. After it succeeds, the app injects beacons on EP5 and reads EP0x84 through usb.bulk.",
+      "summary": "Bring the already-open RTL8852AU (0b05:1997) up in monitor-mode receive, natively, exactly as the proven terminal driver does: MAC power-off + power-on (rescues a warm chip), firmware download, replay of the captured ch6 monitor config, then a live retune (RF 0x18 + RCK synthesiser re-lock) to `channel` (2.4 GHz 1-13 or 5 GHz 36-165). A chip that refuses the firmware answers `failed` and needs a physical replug. Frames then arrive on rf.frames.",
       "args": {
         "type": "object",
         "additionalProperties": false,
@@ -1436,6 +1436,36 @@
         }
       },
       "mock": { "attached": true, "channel": 6 }
+    },
+    {
+      "id": "rf.frames",
+      "capability": "usb",
+      "kind": "subscribe",
+      "minBridge": 49,
+      "android": [],
+      "summary": "Every 802.11 frame the attached RTL8852AU hears on one channel, one small object per frame: the three addresses, type/subtype and the PPDU RSSI — no payload. Read natively off EP 0x84 and parsed from the RX descriptor; the channel is re-locked every 300 ms dwell as the terminal driver does. Needs rf.attach first; cancel stops the reader.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": { "type": "integer", "description": "Channel to pin. Defaults to the one rf.attach tuned." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "a1": { "type": "string", "description": "Receiver address, lowercase aa:bb:cc:dd:ee:ff." },
+          "a2": { "type": "string", "description": "Transmitter address." },
+          "a3": { "type": "string", "description": "Third address (the BSSID on a beacon)." },
+          "type": { "type": "integer", "description": "0 management, 1 control, 2 data." },
+          "subtype": { "type": "integer" },
+          "rssi": { "type": "integer", "description": "dBm from the latest PPDU status. Absent until the chip has reported one." },
+          "ch": { "type": "integer" },
+          "ack": { "type": "boolean", "description": "The bridge received the subscribe call, emitted before any logic runs." }
+        }
+      },
+      "mock": { "a1": "ff:ff:ff:ff:ff:ff", "a2": "b0:be:76:fd:17:26", "a3": "b0:be:76:fd:17:26", "type": 0, "subtype": 8, "rssi": -43, "ch": 6 }
     },
     {
       "id": "rf.detach",

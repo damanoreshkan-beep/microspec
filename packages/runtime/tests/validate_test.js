@@ -1,4 +1,4 @@
-import { assert, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertThrows } from "jsr:@std/assert@1.0.19";
 import { validateSpec } from "../validate.js";
 
 const i18n = { en: { hi: "hi" }, uk: { hi: "привіт" } };

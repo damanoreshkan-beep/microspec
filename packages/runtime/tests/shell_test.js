@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { shell, ERR } from "../shell.js";
 
 Deno.test("shell: a browser has no bridge, and says so in one closed vocabulary", async () => {

@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
-      - uses: browser-actions/setup-chrome@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with: { deno-version: v2.9.4 }
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
         id: chrome
         with: { chrome-version: stable }
       - run: sudo apt-get update && sudo apt-get install -y xvfb fonts-liberation
@@ -31,5 +31,5 @@ jobs:
         run: deno run -A packages/gates/efficacy.mjs --gate verify --apps hn,hf --ci --json verify-efficacy.json
       - name: Upload verify-efficacy report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with: { name: verify-efficacy, path: verify-efficacy.json, if-no-files-found: warn }

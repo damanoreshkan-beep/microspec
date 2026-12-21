@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { backendFor, feedBase, FARM_ORIGINS } from "../feed.js";
 import { ORIGINS } from "../backend.js";
 

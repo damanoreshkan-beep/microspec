@@ -1,7 +1,6 @@
 import { compile } from "tailwindcss";
 
-const TW = "https://cdn.jsdelivr.net/npm/tailwindcss@4.3.3";
-const DAISY = "https://esm.sh/daisyui@5";
+const TW = new URL("../", import.meta.resolve("tailwindcss")).href.slice(0, -1);
 
 async function loadStylesheet(id, base) {
   const url = id === "tailwindcss"
@@ -9,9 +8,7 @@ async function loadStylesheet(id, base) {
     : id.startsWith(".")
       ? new URL(id, base.endsWith("/") ? base : base + "/").href
       : `${TW}/${id.replace(/^tailwindcss\//, "")}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`tailwind: cannot load stylesheet "${id}" (${url}): ${r.status}`);
-  return { base: url.slice(0, url.lastIndexOf("/")), content: await r.text() };
+  return { base: url.slice(0, url.lastIndexOf("/")), content: await Deno.readTextFile(new URL(url)) };
 }
 
 async function loadModule(id, base) {

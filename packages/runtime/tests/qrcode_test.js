@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { qrMatrix } from "../qrcode.js";
 
 Deno.test("qrcode qrMatrix: square, odd module count, with the three finder patterns", () => {

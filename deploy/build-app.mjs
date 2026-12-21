@@ -33,7 +33,7 @@ export async function buildAppCompat({ srcDir, outDir, rtDir, sharedSources = []
   await Deno.writeTextFile(`${stage}/entry.js`, entry[1]);
   await Deno.writeTextFile(`${stage}/importmap.json`, JSON.stringify(importmap, null, 2));
 
-  const source = vendor ? ["--no-config", "--lock=deno.lock", "--vendor", "--frozen", "--deny-import"] : [];
+  const source = vendor ? ["--no-config", "--no-lock", "--vendor", "--deny-import"] : [];
   const attempts = vendor ? 1 : 2;
   let bundle;
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -56,7 +56,7 @@ export async function buildAppCompat({ srcDir, outDir, rtDir, sharedSources = []
 
   let out = html
     .replace(/<head>/, `<head>\n  <script>${BOOT_BEACON}</script>`)
-    .replace(/[ \t]*<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@tailwindcss\/browser@4"><\/script>\n?/, "")
+    .replace(/[ \t]*<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@tailwindcss\/browser@4(?:\.\d+\.\d+)?"><\/script>\n?/, "")
     .replace(/[ \t]*<link href="https:\/\/cdn\.jsdelivr\.net\/npm\/daisyui@5[^"]*"[^>]*>\n?/g, "")
     .replace(/[ \t]*<script type="importmap">[\s\S]*?<\/script>\n?/, "")
     .replace(/<script type="module">[\s\S]*?<\/script>/, '<script type="module" src="app.js"></script>');

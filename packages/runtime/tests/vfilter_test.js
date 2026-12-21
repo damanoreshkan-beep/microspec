@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { dedupeVideos, isBlackSample, isFlatSample, hasPoster } from "../vfilter.js";
 
 Deno.test("vfilter dedupeVideos: exact + signed-variant dupes collapse, order + first kept", () => {

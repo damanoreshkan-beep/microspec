@@ -80,6 +80,8 @@
  * that tests the wrong runtime. A tree with no overlay generates nothing.
  * @module
  */
+import { pkgRoot } from "../packages/runtime/pkgroot.js";
+
 const check = Deno.args.includes("--check");
 
 let names = [];
@@ -109,16 +111,14 @@ const resolvedCore = async () => {
 const pin = await resolvedCore();
 const base = `https://jsr.io/@microspec/core/${pin}/`;
 
-const manUrl = new URL("../deno.json", import.meta.url);
-const manifest = manUrl.protocol === "file:"
-  ? JSON.parse(await Deno.readTextFile(manUrl))
-  : await (await fetch(manUrl)).json();
+const root = pkgRoot(import.meta.url, 1);
+const manifest = JSON.parse(await Deno.readTextFile(new URL("deno.json", root)));
 const imports = { ...manifest.imports };
-const pfUrl = new URL("../packages/gates/preflight.importmap.json", import.meta.url);
-const pf = pfUrl.protocol === "file:" ? JSON.parse(await Deno.readTextFile(pfUrl)) : await (await fetch(pfUrl)).json();
+const pf = JSON.parse(await Deno.readTextFile(new URL("packages/gates/preflight.importmap.json", root)));
 for (const [k, v] of Object.entries(pf.imports)) {
   if (!(k in imports) && k !== "canvas" && k !== "/_rt/") imports[k] = v;
 }
+imports["@microspec/core/preflight"] = `jsr:@microspec/core@${pin}/preflight`;
 imports["canvas"] = `${base}packages/gates/canvas-stub.js`;
 for (const n of names) imports[`/_rt/${n}`] = `./rt/${n}`;
 const coreRuntime = new Set(Object.keys(manifest.exports ?? {}).filter((k) => k.startsWith("./runtime/")).map((k) => k.slice("./runtime/".length)));

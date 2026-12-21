@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { mockArt, extOf, MAX_SIDE, sizeOf } from "../intake.js";
 
 Deno.test("mockArt: the same seed is the same frame, a different seed is not, scale sets the intrinsic size", () => {

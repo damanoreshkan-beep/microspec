@@ -7,7 +7,7 @@
  * through a local one-line test file (`import "@microspec/core/tests/8n8";`). It exports nothing.
  * @module
  */
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { NODES, FLOWS, byId, topo, determinism, globApps } from "./nodes.mjs";
 import { APPS } from "../graph.mjs";
 

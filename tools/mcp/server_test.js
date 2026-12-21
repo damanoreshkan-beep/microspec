@@ -7,7 +7,7 @@
  * one-line test file (`import "@microspec/core/tests/mcp";`). It exports nothing.
  * @module
  */
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { APPS } from "../graph.mjs";
 
 async function withServer(fn) {

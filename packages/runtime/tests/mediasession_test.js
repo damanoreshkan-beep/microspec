@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { holdAudio, silentWav } from "../mediasession.js";
 
 Deno.test("mediasession holdAudio: paused stops the silent loop, a tab return does not restart it", () => {

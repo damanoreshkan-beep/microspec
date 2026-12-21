@@ -1,4 +1,4 @@
-import { assert } from "jsr:@std/assert@1";
+import { assert } from "jsr:@std/assert@1.0.19";
 import { APPS } from "../../../tools/graph.mjs";
 
 Deno.test("manifest — no app sets orientation (the phone's auto-rotate setting decides)", async () => {

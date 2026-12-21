@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { importSpecs, resolveSpec, buildClosure, classifyAffected, isGlobal, RT as RTX, RT_OVERLAY, APPS } from "../../../tools/graph.mjs";
 import { staticSpecs, htmlAssets, importMapOf } from "../../../tools/graph.mjs";
 
@@ -54,6 +54,7 @@ Deno.test("affected: shared/uncertain changes widen to the whole farm (safe dire
   assertEquals(classifyAffected(["packages/gates/verify.mjs"], apps, core).length, 2, "harness change → whole farm");
   assertEquals(classifyAffected([RTX + "theme.css"], apps, core).length, 2, "runtime asset → whole farm");
   assertEquals(classifyAffected(["deno.json"], apps, core).length, 2, "root config → whole farm");
+  assertEquals(classifyAffected(["vendor/manifest.json"], apps, core).length, 2);
   assert(isGlobal("tools/graph.mjs", core), "orchestrator change → whole farm");
 });
 
@@ -66,13 +67,13 @@ Deno.test("graph: staticSpecs excludes dynamic import() — lazy heavy deps must
 
 Deno.test("graph: htmlAssets takes real loads, not connection hints", () => {
   const html = `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.7.25">
     <link href="/_rt/theme.css" rel="stylesheet" type="text/css" />
     <link rel="icon" href="icon.svg">
     <script src="https://code.iconify.design/x.js"></script>`;
   const a = htmlAssets(html);
   assert(!a.includes("https://fonts.gstatic.com"), "preconnect is an origin hint, not a fetch");
-  assert(a.includes("https://cdn.jsdelivr.net/npm/daisyui@5") && a.includes("/_rt/theme.css") && a.includes("icon.svg") && a.includes("https://code.iconify.design/x.js"));
+  assert(a.includes("https://cdn.jsdelivr.net/npm/daisyui@5.7.25") && a.includes("/_rt/theme.css") && a.includes("icon.svg") && a.includes("https://code.iconify.design/x.js"));
 });
 
 Deno.test("graph: importMapOf reads the page's bare-specifier map (and survives no/broken map)", () => {

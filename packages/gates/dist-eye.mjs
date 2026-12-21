@@ -75,7 +75,7 @@
  * the shot the taste review reads next.
  * @module
  */
-import { serveDir } from "jsr:@std/http@1/file-server";
+import { serveDir } from "jsr:@std/http@1.1.1/file-server";
 import { bootBrowser, DEVICES } from "./browser-lib.mjs";
 
 const args = Deno.args;

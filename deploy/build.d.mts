@@ -26,7 +26,7 @@
  *
  * ## What it produces
  * - dist/_rt — every .js (not _test.js), .css, .json and .webp of the core runtime (packages/runtime in
- *   the checkout, node_modules/@jsr/microspec__core/packages/runtime in a consumer), then the product's
+ *   the checkout, the vendored JSR runtime or npm mirror in a consumer), then the product's
  *   rt/ overlay copied on top: one flat, merged runtime the bundler resolves /_rt/ against.
  * - dist/<id>/ for every app with a spec.json — html, js and json rewritten /_rt/ to ../_rt/, spec.json
  *   stamped with the version unless the author pinned one, svg/png/webp/webmanifest/wgsl/frag/wasm copied,
@@ -57,7 +57,7 @@
  * ## Where it sits
  * Not an 8n8 node. The verify workflow's unit job runs it after the local gates; the product's deploy
  * runs it, then dist-eye over the result in a real Chromium, then rsync to the VPS. It runs in both
- * realms — the framework checkout and a consumer with the package under node_modules — and picks the
+ * realms — the framework checkout and a consumer with the installed package — and picks the
  * runtime source by which one exists.
  *
  * ![The three realms a microspec tree runs in](https://cdn.jsdelivr.net/gh/damanoreshkan-beep/microspec@main/docs/art/realms.svg)

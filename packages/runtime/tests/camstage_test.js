@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { camPoint, CamStage } from "../camstage.js";
 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;

@@ -1,4 +1,4 @@
-import { assert, assertMatch } from "jsr:@std/assert@1";
+import { assert, assertMatch } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 
 const css = await Deno.readTextFile(new URL("packages/runtime/runtime.css", pkgRoot(import.meta.url, 3)));

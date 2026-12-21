@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { installSealedFetch, sealedUrl, sealedFrameUrl } from "../sealedfetch.js";
 import { VPS_PROXY } from "../feed.js";
 import { b64u, unb64u, unseal } from "../sealed.js";

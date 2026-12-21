@@ -51,8 +51,8 @@
  * ajv against packages/schema/spec.schema.json — the contract, machine-checked.
  * @module
  */
-import Ajv2020 from "npm:ajv@8/dist/2020.js";
-import addFormats from "npm:ajv-formats@3";
+import Ajv2020 from "npm:ajv@8.20.0/dist/2020.js";
+import addFormats from "npm:ajv-formats@3.0.1";
 import { readLocales } from "../gen/compose.mjs";
 
 import { pkgRoot } from "../runtime/pkgroot.js";

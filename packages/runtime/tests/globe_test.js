@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { geoDistance } from "d3-geo";
 import { ringAround } from "../globe.js";
 

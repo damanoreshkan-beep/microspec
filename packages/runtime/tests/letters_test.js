@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { fold, starts, nextOf, layoutOf, scriptOf } from "../letters.js";
 
 const sorted = (set) => [...set].sort();

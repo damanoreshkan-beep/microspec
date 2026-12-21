@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { cycleRepeat as tpCycleRepeat, advance as tpAdvance, clock as tpClock } from "../player.js";
 
 Deno.test("player cycleRepeat — off → all → one → off", () => {

@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { nearOrder, timeOf } from "../near.js";
 
 const NOW = Date.UTC(2026, 11, 6, 12);

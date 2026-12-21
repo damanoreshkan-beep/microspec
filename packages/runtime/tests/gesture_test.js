@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { swipeDir as gSwipeDir } from "../swipe.js";
 
 Deno.test("gesture swipeDir — dominant axis, threshold, tap is null", () => {

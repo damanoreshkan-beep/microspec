@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { parseSse } from "../sse.js";
 
 const feed = (chunks) => { const p = parseSse(); const out = []; for (const c of chunks) out.push(...p.push(c)); out.push(...p.end()); return out; };

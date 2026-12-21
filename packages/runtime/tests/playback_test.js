@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { resumeAt, RESUME_MIN, recoverPlan, NET_RETRIES, MEDIA_RETRIES, fmtClock, scrubSpan, scrubTo, skipTo, fmtDelta } from "../playback.js";
 
 Deno.test("resumeAt — the band, not the saved number", () => {

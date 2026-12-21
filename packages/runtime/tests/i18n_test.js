@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { T, dictFor, ago, whenLabel } from "../i18n.js";
 
 const i18n = { en: { hi: "hi" }, uk: { hi: "привіт" } };

@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertNotEquals, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertNotEquals, assertThrows } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 import { NAMES, ORGANIC, shapeOf, pathOf, scalePath, rimAt, morpher, morphTo, shaper, EASE_IN_OUT } from "../shape.js";
 

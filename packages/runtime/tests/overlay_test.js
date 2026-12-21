@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { overlayDepth } from "../overlay.js";
 
 Deno.test("overlayDepth: a stack is worth one history entry per level", () => {

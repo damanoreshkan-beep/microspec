@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { followOne, startJob } from "../imagejob.js";
 
 const withFetch = async (fn, body) => {

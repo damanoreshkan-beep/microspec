@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { startTarget, outsideHref, launchInitData, inTelegramHost } from "../tma.js";
 
 Deno.test("inTelegramHost: a real Telegram client says so; a link in a plain browser does not", () => {

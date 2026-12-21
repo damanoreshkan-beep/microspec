@@ -1,4 +1,4 @@
-import { serveDir } from "jsr:@std/http@^1/file-server";
+import { serveDir } from "jsr:@std/http@1.1.1/file-server";
 import { pkgRoot } from "../runtime/pkgroot.js";
 const RT = new URL("packages/runtime/", pkgRoot(import.meta.url, 2)).pathname;
 const RT2 = (() => {

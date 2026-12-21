@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { loadMachine } from "../machine.js";
 import { proveMachine } from "../../../tools/wasm.mjs";
 import { atlasPlan, COMB_MAX, LEVELS, rgbOf, spiral } from "../comb.js";

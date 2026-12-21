@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 import { APPS } from "../../../tools/graph.mjs";
 const P = (rel) => new URL(rel, pkgRoot(import.meta.url, 3));

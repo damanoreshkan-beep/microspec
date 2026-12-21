@@ -1,4 +1,4 @@
-import { assert } from "jsr:@std/assert@1";
+import { assert } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 
 Deno.test("engine.resume swallows the rejection of a resume the context closed under", async () => {

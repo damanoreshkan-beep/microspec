@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { describe, report, MAX_BATCH, FLUSH_MS, PER_MINUTE } from "../telemetry.js";
 
 Deno.test("describe: an Error keeps message and a capped stack, a string is the message, an object is JSON", () => {

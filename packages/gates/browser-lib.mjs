@@ -1,4 +1,4 @@
-import { launch } from "jsr:@astral/astral@^0.5.3";
+import { launch } from "jsr:@astral/astral@0.5.6";
 import { makeHandler } from "./serve-handler.mjs";
 
 export const DEVICES = {

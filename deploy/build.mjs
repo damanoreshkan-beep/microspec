@@ -27,7 +27,7 @@
  *
  * ## What it produces
  * - dist/_rt — every .js (not _test.js), .css, .json and .webp of the core runtime (packages/runtime in
- *   the checkout, node_modules/@jsr/microspec__core/packages/runtime in a consumer), then the product's
+ *   the checkout, the vendored JSR runtime or npm mirror in a consumer), then the product's
  *   rt/ overlay copied on top: one flat, merged runtime the bundler resolves /_rt/ against.
  * - dist/<id>/ for every app with a spec.json — html, js and json rewritten /_rt/ to ../_rt/, spec.json
  *   stamped with the version unless the author pinned one, svg/png/webp/webmanifest/wgsl/frag/wasm copied,
@@ -58,7 +58,7 @@
  * ## Where it sits
  * Not an 8n8 node. The verify workflow's unit job runs it after the local gates; the product's deploy
  * runs it, then dist-eye over the result in a real Chromium, then rsync to the VPS. It runs in both
- * realms — the framework checkout and a consumer with the package under node_modules — and picks the
+ * realms — the framework checkout and a consumer with the installed package — and picks the
  * runtime source by which one exists.
  *
  * ![The three realms a microspec tree runs in](https://cdn.jsdelivr.net/gh/damanoreshkan-beep/microspec@main/docs/art/realms.svg)
@@ -77,13 +77,13 @@ import { productIdentity } from "./product.mjs";
 import { buildManifest } from "./manifest.mjs";
 import { buildAppCompat } from "./build-app.mjs";
 import { stableBundle } from "./build-stamp.mjs";
-import { APPS } from "../tools/graph.mjs";
+import { APPS, RT } from "../tools/graph.mjs";
+import { pkgRoot } from "../packages/runtime/pkgroot.js";
 
 const OUT = "dist";
 const has = async (p) => { try { await Deno.stat(p); return true; } catch { return false; } };
 
-const PKG_RT = "node_modules/@jsr/microspec__core/packages/runtime";
-const RTSRC = (await has("packages/runtime/index.js")) ? "packages/runtime" : PKG_RT;
+const RTSRC = RT.slice(0, -1);
 const RT_OVERLAY = (await has("rt")) ? "rt" : null;
 const isFileAt = async (dir, e) => e.isFile || (e.isSymlink && (await Deno.stat(`${dir}/${e.name}`).catch(() => ({ isFile: false }))).isFile);
 
@@ -137,8 +137,9 @@ async function gitCount(path) {
 
 const BUILD_SHA = (Deno.env.get("GITHUB_SHA") || "dev").slice(0, 7);
 async function packageVersion() {
-  for (const f of ["../deno.json", "../package.json"]) {
-    try { const v = JSON.parse(await Deno.readTextFile(new URL(f, import.meta.url))).version; if (v) return String(v); } catch {  }
+  const root = pkgRoot(import.meta.url, 1);
+  for (const f of ["deno.json", "package.json"]) {
+    try { const v = JSON.parse(await Deno.readTextFile(new URL(f, root))).version; if (v) return String(v); } catch {  }
   }
   return "";
 }

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { createUsbSession, TERMINATE_GRACE_MS } from "../usbsession.js";
 
 const testAtom = (v) => { let cur = v; return { get: () => cur, set: (n) => { cur = n; } }; };

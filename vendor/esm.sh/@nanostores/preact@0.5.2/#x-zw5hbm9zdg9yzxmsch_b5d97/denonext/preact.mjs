@@ -1,0 +1,3 @@
+/* esm.sh - @nanostores/preact@0.5.2 */
+import{listenKeys as s}from"nanostores";import{useEffect as l,useState as m}from"preact/hooks";function g(e,t={}){let[,r]=m({}),[c]=m(e.get());return l(()=>{c!==e.get()&&r({})},[]),l(()=>{let i,f,n,u=()=>{i||(i=1,f=setTimeout(()=>{i=void 0,r({})}))};return t.keys?n=s(e,t.keys,u):n=e.listen(u),()=>{n(),clearTimeout(f)}},[e,""+t.keys]),e.get()}export{g as useStore};
+//# sourceMappingURL=preact.mjs.map

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { SYS } from "../i18n.js";
 import { pkgRoot } from "../pkgroot.js";
 

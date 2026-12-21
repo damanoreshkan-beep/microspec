@@ -171,9 +171,9 @@ const indexHtml = `<!DOCTYPE html>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.7.25" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.7.25/themes.css" rel="stylesheet" type="text/css" />
   <link href="/_rt/theme.css" rel="stylesheet" type="text/css" />
   <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -196,8 +196,8 @@ const indexHtml = `<!DOCTYPE html>
       "three/addons/": "https://esm.sh/three@0.171.0/examples/jsm/",
       "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.20.1/dist/pixi.min.mjs",
       "pixi-filters": "https://cdn.jsdelivr.net/npm/pixi-filters@6.1.5/dist/pixi-filters.min.mjs",
-      "d3-geo": "https://esm.sh/d3-geo@3",
-      "topojson-client": "https://esm.sh/topojson-client@3",
+      "d3-geo": "https://esm.sh/d3-geo@3.1.1",
+      "topojson-client": "https://esm.sh/topojson-client@3.1.0",
       "@microspec/core/runtime/": "/_rt/"
     }
   }

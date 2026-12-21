@@ -28,15 +28,15 @@ jobs:
     outputs:
       apps: ${{ steps.discover.outputs.apps }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0  # need history to diff the pushed range for the changed-apps matrix
       - uses: ./.github/actions/setup-deno
-      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
-        uses: actions/cache@v6
+      - name: Cache Deno packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/deno
-          key: deno-${{ hashFiles('deno.lock', 'packages/**/deno.json') }}
+          key: deno-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.json', 'package.json', 'vendor/manifest.json') }}
           restore-keys: deno-
       - name: Seed the demo app (the core carries no apps — gate material is GENERATED)
         run: deno run -A tools/demo.mjs
@@ -63,7 +63,11 @@ jobs:
       - name: Service-worker precache manifests match the real import graph (offline is a gate, not a hope)
         run: deno run -A deploy/sw.mjs --check
       - name: Build check (dist assembles)
-        run: deno run -A deploy/build.mjs
+        run: deno run -A deploy/build.mjs --vendor
+      - name: Check that the dependency tree is unchanged
+        run: |
+          test ! -f deno.lock
+          test -z "$(git status --porcelain -- deno.json package.json vendor)"
       - name: Discover apps to verify (affected-only, from the REAL import graph — tools/affected.mjs)
         id: discover
         run: |
@@ -102,13 +106,13 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.unit.outputs.apps) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: ./.github/actions/setup-deno
-      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
-        uses: actions/cache@v6
+      - name: Cache Deno packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/deno
-          key: deno-${{ hashFiles('deno.lock', 'packages/**/deno.json') }}
+          key: deno-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.json', 'package.json', 'vendor/manifest.json') }}
           restore-keys: deno-
       - name: Seed the demo app (this checkout carries no apps either)
         run: deno run -A tools/demo.mjs
@@ -132,7 +136,7 @@ jobs:
         run: deno run -A packages/gates/verify.mjs "$GITHUB_WORKSPACE/$APPS_DIR/${{ matrix.app }}" --shots
       - name: Upload screenshot
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: shot-${{ matrix.app }}
           path: ${{ env.APPS_DIR }}/${{ matrix.app }}/states/

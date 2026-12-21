@@ -1,4 +1,4 @@
-import { assert } from "jsr:@std/assert@1";
+import { assert } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 
 const src = await Deno.readTextFile(new URL("packages/runtime/list.js", pkgRoot(import.meta.url, 3)));

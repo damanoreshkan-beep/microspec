@@ -1,0 +1,47 @@
+{
+  "folders": {
+    "https://esm.sh/@nanostores/persistent@0.10.2/X-ZW5hbm9zdG9yZXM/": "esm.sh/@nanostores/persistent@0.10.2/#x-zw5hbm9zdg9yzxm_636b7",
+    "https://esm.sh/@nanostores/preact@0.5.2/X-ZW5hbm9zdG9yZXMscHJlYWN0/": "esm.sh/@nanostores/preact@0.5.2/#x-zw5hbm9zdg9yzxmsch_b5d97",
+    "https://esm.sh/htm@3.1.1/X-ZXByZWFjdA/": "esm.sh/htm@3.1.1/#x-zxbyzwfjda_b50c6"
+  },
+  "modules": {
+    "https://esm.sh/@nanostores/persistent@0.10.2?external=nanostores": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/@nanostores/persistent@0.10.2/X-ZW5hbm9zdG9yZXM/index.d.ts"
+      }
+    },
+    "https://esm.sh/@nanostores/preact@0.5.2?external=preact,nanostores": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/@nanostores/preact@0.5.2/X-ZW5hbm9zdG9yZXMscHJlYWN0/index.d.ts"
+      }
+    },
+    "https://esm.sh/htm@3.1.1/preact?external=preact": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/htm@3.1.1/X-ZXByZWFjdA/preact/index.d.ts"
+      }
+    },
+    "https://esm.sh/nanostores@0.11.4": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/nanostores@0.11.4/index.d.ts"
+      }
+    },
+    "https://esm.sh/preact@10.27.1": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/preact@10.27.1/src/index.d.ts"
+      }
+    },
+    "https://esm.sh/preact@10.27.1/hooks": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "x-typescript-types": "https://esm.sh/preact@10.27.1/hooks/src/index.d.ts"
+      }
+    },
+    "https://jsr.io/@std/net/1.0.7/unstable_get_network_address.ts": {},
+    "https://jsr.io/@zip-js/zip-js/2.28.0/lib/core/util/sync-access-handle-temp-stream.js": {}
+  }
+}

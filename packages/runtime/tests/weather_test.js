@@ -1,4 +1,4 @@
-import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1.0.19";
 import {
   curvePath, isSnowCode, isStormCode, moonPhase, skyInk, skyVary, solarPosition, wmoIcon, wmoKey,
 } from "../weather.js";

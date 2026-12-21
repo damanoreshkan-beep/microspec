@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertThrows, assertAlmostEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertThrows, assertAlmostEquals } from "jsr:@std/assert@1.0.19";
 import { decodeHDR, rgbeToLinear, downsampleRGBE } from "../hdr.js";
 
 const enc = new TextEncoder();

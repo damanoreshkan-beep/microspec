@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { resolveSearch, buildSearchUrl } from "../urlquery.js";
 
 Deno.test("urlquery resolveSearch: recognises the search key across popular engines/sites", () => {

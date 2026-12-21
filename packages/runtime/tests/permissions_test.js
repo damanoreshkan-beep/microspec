@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { PERMISSIONS, GROUPS, permLabels, permState, permAndroid } from "../permissions.js";
 
 Deno.test("permState: a shell-only permission is needsApp in a browser, not unsupported", async () => {

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { LOCALES, DETECT } from "../locales.js";
 import { appLocales, firstLocale, intlLocale, telegramLanguage, LOCALE_LABEL, SYS, MEDIA } from "../i18n.js";
 

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { boxOf, exprOf, eyesOf, FACE_LIB, FACE_MODEL, GAZE, gazeOf, readingOf, scaleOf, shapesOf } from "../face.js";
 
 const near = (a, b, eps = 1e-9) => assert(Math.abs(a - b) <= eps, `got ${a}, want ${b}`);

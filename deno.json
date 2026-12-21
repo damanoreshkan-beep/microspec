@@ -1,11 +1,16 @@
 {
   "name": "@microspec/core",
-  "version": "1.2.234",
-  "//release": "verify.yml gates JSR publication on main. Push as a scope member. If a bot merge suppresses the push or cannot publish, run verify.yml on main as the owner. Confirm the exact version on JSR and its npm mirror before updating a product.",
+  "version": "1.2.235",
+  "lock": false,
+  "vendor": true,
+  "nodeModulesDir": "none",
+  "//release": "verify.yml gates JSR publication on main. Push as a scope member. If a bot merge suppresses the push or cannot publish, run verify.yml on main as the owner. Confirm the exact version on JSR before updating a product.",
   "license": "MIT",
   "publish": {
     "exclude": [
       "docs/",
+      "vendor/",
+      "package.json",
       ".github/",
       "CONTRIBUTING.md",
       "tools/art/frame.mjs",
@@ -23,11 +28,11 @@
     "nanostores": "npm:nanostores@0.11.4",
     "@nanostores/persistent": "npm:@nanostores/persistent@0.10.2",
     "@nanostores/preact": "npm:@nanostores/preact@0.5.2",
-    "d3-geo": "npm:d3-geo@3",
-    "topojson-client": "npm:topojson-client@3",
+    "d3-geo": "npm:d3-geo@3.1.1",
+    "topojson-client": "npm:topojson-client@3.1.0",
     "linkedom": "npm:linkedom@0.18.5",
     "tailwindcss": "npm:tailwindcss@4.3.3",
-    "daisyui": "npm:daisyui@5",
+    "daisyui": "npm:daisyui@5.7.25",
     "wabt": "npm:wabt@1.0.36"
   },
   "//": "Farm workspace root. The farm IS its own monorepo framework — Deno workspaces + a tiny affected orchestrator (tools/affected.mjs) — so there is NO Turborepo/Nx and NO node_modules. Packages below are workspace members; apps stay pure Deno (resolved at serve time by each index.html import map); CI verifies only the apps a change actually reaches.",

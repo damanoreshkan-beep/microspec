@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { firstLink, takeShared, takeFiles } from "../share.js";
 
 Deno.test("firstLink: url, then text, then title; trailing punctuation dropped; none → empty", () => {

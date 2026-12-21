@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { mulberry32 } from "../groove.js";
 import { meanFix, stationaryTail, segErr, totalErr, usableFix, BIAS_FRAC } from "../geofix.js";
 

@@ -6,7 +6,7 @@ export async function readLocales(dir) {
       if (m) i18n[m[1]] = JSON.parse(await Deno.readTextFile(`${dir}/i18n/${f.name}`));
     }
   } catch { }
-  return i18n;
+  return Object.fromEntries(localeList(i18n).map((key) => [key, i18n[key]]));
 }
 
 export async function composeSpec(dir) {

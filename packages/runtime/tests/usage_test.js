@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { hookOf, flushUsage, installUsage, CENSUS_MS, MAX_KEYS, bumpOpen, rankOpens, frequent, OPENS_KEY, HALF_LIFE_DAYS, REOPEN_MS } from "../usage.js";
 
 /** The smallest thing that behaves like the DOM nodes hookOf walks: tag, attributes, parentElement. */

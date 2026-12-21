@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { GodotStage, godotAvailable, godotSave } from "../godotstage.js";
 import { ACTIONS } from "../shell-actions.js";
 

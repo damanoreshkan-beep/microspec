@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { hexRgb, iconTint } from "../colour.js";
 
 Deno.test("hexRgb: parses #rrggbb, #rgb shorthand, tolerates junk", () => {

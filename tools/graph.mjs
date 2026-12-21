@@ -67,7 +67,10 @@
  * @module
  */
 
-const PKG = "node_modules/@jsr/microspec__core/packages/runtime/";
+import { pkgRoot } from "../packages/runtime/pkgroot.js";
+
+const PKG = decodeURIComponent(new URL("packages/runtime/", pkgRoot(import.meta.url, 1)).pathname)
+  .replace(Deno.cwd() + "/", "");
 /** Repo-relative prefix of the core runtime directory in this tree (the framework checkout's own, else the JSR package's). */
 export const RT = (() => {
   try { Deno.statSync("packages/runtime/index.js"); return "packages/runtime/"; } catch { }
@@ -224,7 +227,7 @@ export function isGlobal(f, coreSet) {
     /^deploy\//.test(f) || /^\.github\/workflows\//.test(f) ||
     /^tools\//.test(f)
   ) return true;
-  if (f === "deno.json" || f === "deno.jsonc" || f === "deno.lock") return true;
+  if (f === "deno.json" || f === "deno.jsonc" || f === "deno.lock" || (f.startsWith("vendor/") && !f.startsWith(RT))) return true;
   if (f === "package.json" || f === ".npmrc") return true;
   if ((f.startsWith(RT) || f.startsWith("rt/")) && !f.endsWith(".js")) return true;
   if (f === RT + "sw-core.js") return true;

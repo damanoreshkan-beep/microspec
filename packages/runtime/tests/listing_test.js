@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { taglineProblems, sameCard, changelogProblems } from "../../../deploy/listing.mjs";
 
 Deno.test("listing: a description for a person passes", () => {

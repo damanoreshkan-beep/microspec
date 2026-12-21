@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { ABI, loadMachine, MachineStage } from "../machine.js";
 import { assemble } from "../../../tools/wat.mjs";
 import { proveMachine } from "../../../tools/wasm.mjs";

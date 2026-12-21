@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { pkgRoot } from "../pkgroot.js";
 import { stableBundle } from "../../../deploy/build-stamp.mjs";
 

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { APK, BOT, ORIGINS, SEALED_KEY, SIGNIN, STARS } from "../backend.js";
 
 Deno.test("backend: the APK, Stars and sign-in flags default to everything, so older product files keep it all", () => {

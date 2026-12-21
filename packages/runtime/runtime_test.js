@@ -29,6 +29,7 @@ import "./tests/product_test.js";
 import "./tests/appearance_test.js";
 import "./tests/colour_test.js";
 import "./tests/console_test.js";
+import "./tests/dash_test.js";
 import "./tests/deck_test.js";
 import "./tests/face_test.js";
 import "./tests/fittext_test.js";

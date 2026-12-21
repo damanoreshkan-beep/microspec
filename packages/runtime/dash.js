@@ -3,16 +3,15 @@ import { useEffect, useState } from "preact/hooks";
 import { html } from "htm/preact";
 import { useStore } from "@nanostores/preact";
 import { T, intlLocale } from "./i18n.js";
-import { Scramble, Pixels, useReveal } from "./skeleton.js";
 import { curvePath } from "./weather.js";
-import { A, Icon, Empty, Skeleton } from "./render-ctx.js";
+import { A, Icon, Empty } from "./render-ctx.js";
 
 const fmtNum = (n, loc) => new Intl.NumberFormat(intlLocale(loc), { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
 export function ConverterView({ tab }) {
   const t = useStore(A.S.t), data = useStore(A.S.data), loc = useStore(A.S.locale);
   const amount = useStore(A.S.amount), from = useStore(A.S.from), to = useStore(A.S.to);
-  if (!useReveal(!data.loading)) return Skeleton({ layout: "row" });
+  const pending = data.loading && !data.items.length;
   if (data.error) return Empty("lucide:cloud-off", T(t, "statusError"), T(t, "errorHint"));
   const codes = [tab.base, ...data.items.map((i) => i[tab.codeField])].filter((v, i, a) => v && a.indexOf(v) === i);
   const rate = (code) => code === tab.base ? 1 : (Number(data.items.find((i) => i[tab.codeField] === code)?.[tab.rateField]) || 0);
@@ -21,15 +20,38 @@ export function ConverterView({ tab }) {
   const result = rTo ? amt * rFrom / rTo : 0;
   const one = rTo ? rFrom / rTo : 0;
   const quick = tab.quick || ["100", "500", "1000", "5000"];
-  const Sel = (id, val, onCh, aria) => html`<select id=${id} aria-label=${aria} class="select select-bordered rounded-2xl font-semibold w-24 shrink-0" value=${val} onChange=${(e) => onCh(e.target.value)}>${codes.map((c) => html`<option value=${c} key=${c}>${c}</option>`)}</select>`;
-  return html`<div class="flex flex-col gap-3">
-    <div class="card @container sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
-      <div class="flex gap-2 items-center"><textarea id="conv-amount" rows="1" data-line inputmode="decimal" aria-label=${T(t, "convAmount")} class="input input-bordered rounded-2xl text-lg font-semibold tabular-nums flex-1 min-w-0" value=${amount} onInput=${(e) => A.S.amount.set(e.target.value)}></textarea>${Sel("conv-from", from, (v) => A.S.from.set(v), T(t, "convFrom"))}</div>
-      <div class="flex justify-center"><button id="conv-swap" class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "swap")} onClick=${A.swap}>${Icon("lucide:arrow-up-down", "text-xl")}</button></div>
-      <div class="flex gap-2 items-center"><div id="conv-result" class="input input-bordered rounded-2xl text-lg font-bold tabular-nums flex-1 min-w-0 flex items-center bg-base-200">${fmtNum(result, loc)}</div>${Sel("conv-to", to, (v) => A.S.to.set(v), T(t, "convTo"))}</div>
-      <div class="text-xs text-base-content/80 text-center">${T(t, "perUnit2", { a: "1 " + from, rate: fmtNum(one, loc), b: to })}</div>
+  const select = (id, store, value, label) => pending
+    ? html`<span data-conv-code data-dash-blank class="w-24 h-12 shrink-0 rounded-2xl"></span>`
+    : html`<select id=${id} data-conv-code aria-label=${T(t, label)} class="select select-bordered rounded-2xl font-semibold w-24 shrink-0"
+        value=${value} onChange=${(e) => store.set(e.target.value)}>
+        ${codes.map((c) => html`<option value=${c} key=${c}>${c}</option>`)}
+      </select>`;
+  const blank = html`<span data-conv-value class="flex items-center flex-1 min-w-0 h-12"><span data-dash-blank class="w-20 h-4 rounded-full"></span></span>`;
+  return html`<div data-converter data-skel=${pending || null} role=${pending ? "status" : null}
+    aria-label=${pending ? t.statusLoading || t.title : null} aria-busy=${data.loading || null} class="flex flex-col gap-3">
+    <div aria-hidden=${pending || null} class="card @container sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
+      <div data-conv-pair="from" class="flex gap-2 items-center">
+        ${pending ? blank : html`<textarea id="conv-amount" data-conv-value rows="1" data-line inputmode="decimal" aria-label=${T(t, "convAmount")}
+          class="input input-bordered rounded-2xl text-lg font-semibold tabular-nums flex-1 min-w-0" value=${amount} onInput=${(e) => A.S.amount.set(e.target.value)}></textarea>`}
+        ${select("conv-from", A.S.from, from, "convFrom")}
+      </div>
+      <div class="flex justify-center">
+        ${pending ? html`<span data-conv-swap data-dash-blank class="size-8 rounded-full"></span>`
+          : html`<button id="conv-swap" data-conv-swap class="btn btn-ghost btn-sm btn-circle" aria-label=${T(t, "swap")} onClick=${A.swap}>${Icon("lucide:arrow-up-down", "text-xl")}</button>`}
+      </div>
+      <div data-conv-pair="to" class="flex gap-2 items-center">
+        ${pending ? blank : html`<div id="conv-result" data-conv-value class="input input-bordered rounded-2xl text-lg font-bold tabular-nums flex-1 min-w-0 flex items-center bg-base-200">${fmtNum(result, loc)}</div>`}
+        ${select("conv-to", A.S.to, to, "convTo")}
+      </div>
+      <div data-conv-rate class="text-xs text-base-content/80 text-center">
+        ${pending ? html`<span data-dash-blank class="inline-block w-28 h-2 rounded-full"></span>` : T(t, "perUnit2", { a: "1 " + from, rate: fmtNum(one, loc), b: to })}
+      </div>
     </div></div>
-    <div class="flex flex-wrap gap-2 justify-center">${quick.map((q) => html`<button class="btn btn-sm btn-outline rounded-full" key=${q} onClick=${() => A.S.amount.set(q)}>${q}</button>`)}</div>
+    <div aria-hidden=${pending || null} class="flex flex-wrap gap-2 justify-center">
+      ${quick.map((q) => pending
+        ? html`<span data-conv-quick data-dash-blank class="w-14 h-8 rounded-full" key=${q}></span>`
+        : html`<button data-conv-quick class="btn btn-sm btn-outline rounded-full" key=${q} onClick=${() => A.S.amount.set(q)}>${q}</button>`)}
+    </div>
   </div>`;
 }
 
@@ -77,15 +99,16 @@ function StripCurve({ items, valueKey, unit }) {
 
 export function DashboardView({ tab }) {
   const t = useStore(A.S.t), data = useStore(A.S.data), loc = useStore(A.S.locale);
-  if (!useReveal(!data.loading)) return html`<div data-skel class="flex flex-col gap-4"><figure class="aspect-video rounded-[var(--ms-r)] overflow-hidden sf-inset"><${Pixels} /></figure><div class="text-2xl font-bold text-base-content/70 truncate"><${Scramble} len=${18} /></div><div class="flex flex-col gap-2 text-base-content/70"><div class="truncate"><${Scramble} len=${30} /></div><div class="truncate"><${Scramble} len=${22} /></div></div></div>`;
+  const pending = data.loading && data.meta?.[tab.hero.value] == null;
   if (data.error) return Empty("lucide:cloud-off", T(t, "statusError"), T(t, "errorHint"));
   const m = data.meta || {}, h = tab.hero;
   const placeText = h.place && m[h.place] ? T(t, m[h.place]) : null;
   const liveAttr = h.live ? { "data-live": "" } : {};
-  const place = placeText ? (A.spec.filters
-    ? html`<button ...${liveAttr} class="inline-flex items-center gap-1 font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-base-content/70" onClick=${() => A.S.sheet.set(true)}>${Icon("lucide:map-pin", "text-[0.8em]")}${placeText} ${Icon("lucide:chevron-down", "text-[0.8em]")}</button>`
+  const place = pending && h.place ? html`<span data-dash-blank data-dash-place class="w-24 h-5 rounded-full"></span>` : placeText ? (A.spec.filters
+    ? html`<button ...${liveAttr} data-dash-place class="inline-flex items-center gap-1 font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-base-content/70" onClick=${() => A.S.sheet.set(true)}>${Icon("lucide:map-pin", "text-[0.8em]")}${placeText} ${Icon("lucide:chevron-down", "text-[0.8em]")}</button>`
     : html`<span ...${liveAttr} class="font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-base-content/70 inline-flex items-center gap-1">${Icon("lucide:map-pin", "text-[0.8em]")}${placeText}</span>`) : null;
   const strip = tab.strip && Array.isArray(m[tab.strip.from]) ? m[tab.strip.from] : null;
+  const samples = (n, render) => Array.from({ length: n }, (_, i) => render(i));
   const dayVals = tab.days && tab.days.bar
     ? data.items.flatMap((d) => [Number(d[tab.days.hi]), Number(d[tab.days.lo])]).filter(Number.isFinite)
     : [];
@@ -96,28 +119,37 @@ export function DashboardView({ tab }) {
     ${body}
   </div>`;
   return html`<${Fragment}>
-    ${tab.stage ? html`<${Stage} tab=${tab} meta=${m} />` : null}
-    <div class="relative z-10 flex flex-col gap-[var(--ms-gap)]">
+    ${tab.stage && !pending ? html`<${Stage} tab=${tab} meta=${m} />` : null}
+    <div data-dashboard data-skel=${pending || null} role=${pending ? "status" : null}
+      aria-label=${pending ? t.statusLoading || t.title : null} aria-busy=${data.loading || null}
+      class="relative z-10 flex flex-col gap-[var(--ms-gap)]">
     ${ ""}
     <div class="@container flex flex-col items-center text-center gap-1 pt-1 pb-2">
       ${place}
       <div class="flex items-start justify-center gap-0.5 leading-[0.85] mt-1">
         ${ ""}
-        <span class="font-semibold tabular-nums tracking-tighter leading-[0.85]" style="font-size:var(--ms-hero)">${m[h.value] ?? "—"}</span>
+        <span class="font-semibold tabular-nums tracking-tighter leading-[0.85]" style="font-size:var(--ms-hero)">${pending ? html`<span data-dash-blank class="block rounded-[.2em] w-[1.2em] h-[.85em]"></span>` : m[h.value] ?? "—"}</span>
         ${h.unit ? html`<span class="font-medium text-base-content/70 mt-1" style="font-size:calc(var(--ms-hero) * 0.36)">${h.unit}</span>` : null}
       </div>
-      ${h.caption && m[h.caption] ? html`<div class="flex items-center gap-1.5 text-base font-medium">
+      ${pending && h.caption ? html`<div data-dash-blank class="h-6 w-28 rounded-full"></div>`
+        : h.caption && m[h.caption] ? html`<div class="flex items-center gap-1.5 text-base font-medium">
         ${h.icon && m[h.icon] ? Icon(m[h.icon], "text-xl text-[var(--app-accent)]") : null}${T(t, m[h.caption])}
       </div>` : null}
       ${h.metrics ? html`<div class="flex items-stretch justify-center mt-3 divide-x divide-base-content/15">
         ${h.metrics.map((mt) => html`<div class="flex flex-col items-center gap-0.5 px-4 @max-[300px]:px-3" key=${mt.field}>
           <span class="font-mono font-semibold tabular-nums text-[0.95rem] inline-flex items-center gap-1">
-            ${mt.icon ? Icon(mt.icon, "text-[length:var(--ms-label)] text-base-content/70") : null}${m[mt.field] ?? "—"}${mt.unit || ""}</span>
+            ${mt.icon ? Icon(mt.icon, "text-[length:var(--ms-label)] text-base-content/70") : null}${pending ? html`<span data-dash-blank class="inline-block w-6 h-[1lh] rounded"></span>` : m[mt.field] ?? "—"}${mt.unit || ""}</span>
           <span class="font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-base-content/70 whitespace-nowrap">${T(t, mt.label)}</span>
         </div>`)}
       </div>` : null}
     </div>
-    ${strip ? Sect(T(t, tab.strip.label), html`<div class="overflow-x-auto -mx-1 px-1" tabindex="0" role="group" aria-label=${T(t, tab.strip.label)}>
+    ${pending && tab.strip ? Sect(T(t, tab.strip.label), html`<div aria-hidden="true" class="overflow-hidden flex -mx-1 px-1">
+      ${samples(12, (i) => html`<div key=${i} class="flex flex-col items-center shrink-0 gap-1" style=${`width:${COL_W}px`}>
+        <span data-striptime class="font-mono text-[length:var(--ms-label)] h-[1lh] flex items-center"><span data-dash-blank class="w-8 h-2 rounded-full"></span></span>
+        ${tab.strip.icon && html`<span data-dash-blank class="size-[1.125rem] rounded-full"></span>`}
+        <span class="flex items-center mt-0.5" style=${tab.strip.curve ? `height:${CURVE_H}px` : "height:1lh"}><span data-dash-blank class="h-3 w-6 rounded-full"></span></span>
+      </div>`)}
+    </div>`) : strip ? Sect(T(t, tab.strip.label), html`<div class="overflow-x-auto -mx-1 px-1" tabindex="0" role="group" aria-label=${T(t, tab.strip.label)}>
       <div class="flex flex-col w-max gap-1.5">
         <div class="flex">${strip.map((s, i) => html`<div class="flex flex-col items-center gap-1 shrink-0" style=${`width:${COL_W}px`} key=${i}>
           <span data-striptime class="font-mono text-[length:var(--ms-label)] text-base-content/70 tabular-nums">${s[tab.strip.time]}</span>
@@ -129,7 +161,12 @@ export function DashboardView({ tab }) {
       </div>
     </div>`) : null}
     ${tab.days ? Sect(tab.days.label ? T(t, tab.days.label) : null, html`<div class="flex flex-col">
-      ${data.items.map((d, i) => html`<div class="flex items-center gap-3 py-1.5 border-b border-base-300/50 last:border-0" key=${i}>
+      ${pending ? samples(5, (i) => html`<div data-dash-day aria-hidden="true" class="flex items-center gap-3 py-1.5 border-b border-base-300/50 last:border-0" key=${i}>
+        <span data-dash-blank class="w-10 h-3 rounded-full"></span>
+        ${tab.days.icon && html`<span data-dash-blank class="size-[1.125rem] rounded-full"></span>`}
+        <span class="flex flex-1 items-center h-[1lh]"><span data-dash-blank class="w-full h-1.5 rounded-full"></span></span>
+        <span data-dash-blank class="w-8 h-3 rounded-full"></span>
+      </div>`) : data.items.map((d, i) => html`<div data-dash-day class="flex items-center gap-3 py-1.5 border-b border-base-300/50 last:border-0" key=${i}>
         <span class="w-10 shrink-0 font-medium">${tab.days.weekday ? new Date(d[tab.days.day]).toLocaleDateString(loc === "en" ? "en-GB" : loc || "uk", { weekday: "short" }) : d[tab.days.day]}</span>
         ${tab.days.icon && d[tab.days.icon] ? Icon(d[tab.days.icon], "text-lg text-base-content/80 shrink-0") : null}
         ${ ""}

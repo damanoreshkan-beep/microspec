@@ -161,7 +161,7 @@ export function QrModal() {
 }
 
 export const DockFade = () => html`<div aria-hidden="true" data-dock-fade class="fixed inset-x-0 bottom-0 z-20 pointer-events-none"
-  style="height:calc(var(--dock-h) + env(safe-area-inset-bottom));background:linear-gradient(to top, var(--color-base-200) 18%, transparent 78%)">
+  style="height:calc(var(--dock-h) + env(safe-area-inset-bottom))">
   <div data-garland class="ms-decor"></div>
 </div>`;
 

@@ -7,7 +7,7 @@ name: verify
 # push and its open PR are different events with different github.ref (refs/heads/… vs refs/pull/N/merge),
 # so they land in different concurrency groups and neither cancels the other → two full Chromium matrices.
 # So: PRs are covered by `pull_request`; `push` is scoped to `main` ONLY (its verify run is also what
-# `deploy.yml` gates on via workflow_run). A feature-branch push without a PR verifies via workflow_dispatch.
+# publication needs). A feature-branch push without a PR verifies via workflow_dispatch.
 on:
   push:
     branches: [main]
@@ -77,8 +77,8 @@ jobs:
             RANGE="${BEFORE}...${{ github.sha }}"
           fi
 
-          if [ -z "$RANGE" ]; then
-            echo "no usable diff base ('$BEFORE') → whole farm"
+          if [ -z "$RANGE" ] || [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "release branch or no usable base — verify the complete demo"
             APPS=$(deno run -A tools/affected.mjs --all)
           else
             echo "changed files:"; git diff --name-only "$RANGE" | sed 's/^/  /'
@@ -157,3 +157,11 @@ jobs:
             success|skipped) : ;;
             *) echo "app verify failed"; exit 1 ;;
           esac
+
+  publish:
+    needs: [gate, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish.yml

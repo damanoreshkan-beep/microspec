@@ -144,9 +144,13 @@ const URLT = ${JSON.stringify(R.urlTemplate || "")};
 export async function load(filters = {}) {
   const q = (filters.q || "").trim();
   if (gate) {
+    const titles = ["Atlas", "Beacon", "Cedar", "Dawn"];
     const items = Array.from({ length: 12 }, (_, i) => {
       const it = {};
-      for (const k in MAP) it[k] = /url|cover|thumb|image|img|href/i.test(k) ? "" : k === "id" ? String(i + 1) : k === "title" ? "Title " + (i + 1) : k + " " + (i + 1);
+      for (const k in MAP) {
+        const label = k === "title" ? titles[i % titles.length] : k;
+        it[k] = /url|cover|thumb|image|img|href/i.test(k) ? "" : k === "id" ? String(i + 1) : label + " " + (i + 1);
+      }
       it.url = URLT ? URLT.replace(/\\{(\\w+)\\}/g, () => it.id) : it.url;
       return it;
     }).filter((it) => !q || it.title.toLowerCase().includes(q.toLowerCase()));

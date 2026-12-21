@@ -140,7 +140,77 @@ Deno.test("the worker handle is cleared BEFORE terminate, so a late message cann
   s.disconnect();
   w.onmessage({ data: { type: "sweep" } });
   assertEquals(s.running(), false);
-  assertEquals(seen, [{ type: "sweep" }], "routing still works, but the session is not 'running'");
+  assertEquals(seen, [], "a retired worker cannot update the next session");
+});
+
+function adapter(request = async () => true) {
+  const calls = [];
+  return {
+    native: true, calls, supported: () => true, request,
+    attach: (w) => {
+      w.postMessage({ type: "usb-port" });
+      return () => calls.push("detach");
+    },
+    close: async () => { calls.push("close"); },
+  };
+}
+
+Deno.test("USB sessions bind before start, confirm readiness, and release exactly once", async () => {
+  const transport = adapter();
+  const { s, workers, clock } = harness({ transport, start: () => ({ type: "start" }) });
+  assert(await s.connect());
+  const [w] = workers;
+  assertEquals(w.posted.map((m) => m.type), ["usb-port", "start"]);
+  assertEquals(s.$connected.get(), false);
+  assertEquals(s.$status.get(), "opening");
+  w.onmessage({ data: { type: "started" } });
+  assert(s.$connected.get());
+  s.disconnect();
+  assertEquals(transport.calls, []);
+  w.onmessage({ data: { type: "stopped" } });
+  clock.run();
+  s.flush();
+  assertEquals(transport.calls, ["detach", "close"]);
+  assert(w.terminated);
+});
+
+Deno.test("a delayed USB grant is released when the caller leaves during permission", async () => {
+  const grant = Promise.withResolvers();
+  const transport = adapter(() => grant.promise);
+  const { s, workers } = harness({ transport });
+  const opening = s.connect();
+  assertEquals(await s.connect(), false);
+  s.disconnect();
+  grant.resolve(true);
+  assertEquals(await opening, false);
+  assertEquals(workers, []);
+  assertEquals(transport.calls, ["close"]);
+});
+
+Deno.test("native permission errors allow retry, and stale worker faults cannot close a new session", async () => {
+  const transport = adapter(async () => { throw Object.assign(new Error(), { code: "denied" }); });
+  const { s, workers, clock } = harness({ transport });
+  assertEquals(await s.connect(), false);
+  assertEquals(s.$status.get(), "denied");
+  transport.request = async () => true;
+  assert(await s.connect());
+  assert(s.restart());
+  workers[0].onmessage({ data: { type: "error" } });
+  assert(s.running());
+  assertEquals(transport.calls, ["detach"]);
+  workers[1].onerror();
+  clock.run();
+  assertEquals(transport.calls, ["detach", "detach", "close"]);
+  assertEquals(s.$status.get(), "failed");
+  assertEquals(s.$connected.get(), false);
+});
+
+Deno.test("worker construction failure frees an acquired handle", async () => {
+  const transport = adapter();
+  const { s } = harness({ transport, spawn: () => { throw new Error("worker unavailable"); } });
+  assertEquals(await s.connect(), false);
+  assertEquals(transport.calls, ["close"]);
+  assertEquals(s.$connected.get(), false);
 });
 
 Deno.test("post: no-op on a dead worker instead of throwing", async () => {

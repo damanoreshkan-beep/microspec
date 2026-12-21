@@ -1,6 +1,6 @@
 {
   "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
-  "bridgeVersion": 52,
+  "bridgeVersion": 53,
   "flavours": {
     "godot": ["godot"],
     "mesh": ["mesh", "os"],
@@ -1227,12 +1227,13 @@
       "kind": "call",
       "minBridge": 30,
       "android": [],
-      "summary": "Open and claim a USB device by vid/pid, asking the user once. Unlike WebUSB (which the WebView does not have) this works inside the app and can drive a vendor interface — it is how the native RTL8852AU driver reads registers.",
+      "summary": "Request permission and open the selected USB device. From bridge 53, session true requests a handle for scoped operations and explicit release.",
       "args": {
         "type": "object",
         "additionalProperties": false,
         "required": ["vid", "pid"],
         "properties": {
+          "session": { "type": "boolean" },
           "vid": { "type": "integer" },
           "pid": { "type": "integer" },
           "iface": { "type": "integer" }
@@ -1243,12 +1244,34 @@
         "additionalProperties": false,
         "properties": {
           "opened": { "type": "boolean" },
+          "session": { "type": "integer", "minimum": 1 },
           "vid": { "type": "integer" },
           "pid": { "type": "integer" },
           "name": { "type": "string" }
         }
       },
       "mock": { "opened": true, "vid": 2821, "pid": 6551, "name": "802.11ac WLAN Adapter" }
+    },
+    {
+      "id": "usb.close",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 53,
+      "android": [],
+      "summary": "Release a USB session. A stale or previously released handle leaves the current device untouched.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": { "session": { "type": "integer", "minimum": 1 } }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["closed"],
+        "properties": { "closed": { "type": "boolean" } }
+      },
+      "mock": { "closed": true }
     },
     {
       "id": "usb.control",
@@ -1262,6 +1285,7 @@
         "additionalProperties": false,
         "required": ["reqType", "request", "value", "index"],
         "properties": {
+          "session": { "type": "integer", "minimum": 1 },
           "reqType": { "type": "integer" },
           "request": { "type": "integer" },
           "value": { "type": "integer" },
@@ -1311,12 +1335,13 @@
       "kind": "call",
       "minBridge": 30,
       "android": [],
-      "summary": "A bulk transfer on the open USB device — OUT sends hex to an endpoint, IN reads up to length bytes. Carries firmware-download packets (EP 0x07) and received 802.11 frames (EP 0x84) for the full RTL8852AU bring-up.",
+      "summary": "Bulk transfer using hex data. A bridge 53 session accepts only IN reads of 1–262144 bytes with a timeout of 1–1500 ms and returns base64.",
       "args": {
         "type": "object",
         "additionalProperties": false,
         "required": ["ep"],
         "properties": {
+          "session": { "type": "integer", "minimum": 1 },
           "ep": { "type": "integer" },
           "data": { "type": "string" },
           "length": { "type": "integer" },

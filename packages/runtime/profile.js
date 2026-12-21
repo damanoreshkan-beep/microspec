@@ -56,58 +56,101 @@ const artOf = (k) => {
 function DisplayMode({ loc }) {
   const saved = useStore($displayMode);
   const current = saved === "full" || saved === "lite" ? saved : "auto";
-  return html`<fieldset id="p-display" class="min-w-0 border-t border-base-content/10 pt-3">
+  return html`<fieldset id="p-display" class="min-w-0">
     <legend class="sr-only">${sys("displayMode", loc)}</legend>
-    <div class="grid grid-cols-3 gap-1 p-1 rounded-full sf-inset">
-      ${[["auto", "displayAuto"], ["full", "displayFull"], ["lite", "displayLite"]].map(([value, key]) => html`
-        <label key=${value} data-display=${value} class="relative cursor-pointer min-w-0">
-          <input type="radio" name="display" value=${value} class="peer sr-only" checked=${current === value} onChange=${() => $displayMode.set(value)} />
-          <span class=${`flex items-center justify-center rounded-full min-h-[max(2.75rem,var(--ms-ctl))] border text-sm font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${current === value ? "sf-lift2 bg-base-100 border-base-content/30" : "border-transparent text-muted"}`}>${sys(key, loc)}</span>
-        </label>`)}
+    <div class="pf-choice">
+      <span aria-hidden="true">${sys("displayMode", loc)}</span>
+      <div class="pf-switch">
+        ${[["auto", "displayAuto"], ["full", "displayFull"], ["lite", "displayLite"]].map(([value, key]) => html`
+          <label key=${value} data-display=${value}>
+            <input type="radio" name="display" value=${value} class="sr-only" checked=${current === value} onChange=${() => $displayMode.set(value)} />
+            <span>${sys(key, loc)}</span>
+          </label>`)}
+      </div>
     </div>
   </fieldset>`;
 }
 
-function ThemeWidget({ t, loc, theme, modeToggle, materials, current, tone = "" }) {
+function moveChoice(e) {
+  const buttons = Array.from(e.currentTarget.querySelectorAll('[role="radio"]'));
+  const i = buttons.indexOf(e.target);
+  const n = buttons.length;
+  const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+  if (i < 0 || next == null) return;
+  e.preventDefault();
+  const button = buttons[(next + n) % n];
+  button.focus();
+  button.click();
+}
+
+const PETALS = ["Flower", "Cookie6Sided", "Clover8Leaf", "SoftBurst", "Cookie7Sided", "Clover4Leaf", "Sunny", "PuffyDiamond"];
+
+function Swatch({ shape, form, id, bg, thumb, on, material }) {
+  const path = shape?.pathOf(form);
+  return html`<span aria-hidden="true" class="pf-swatch" data-form=${form} data-thumb=${material ? "" : null}>
+    <span class="pf-sample" style=${{ background: bg, clipPath: path ? `url(#pf-${id})` : undefined }}>
+      ${thumb ? html`<img src=${`/_rt/${thumb}`} alt="" loading="lazy" decoding="async" />` : null}
+    </span>
+    ${path ? html`<svg class="pf-contour" viewBox="0 0 1 1">
+      <defs>
+        <path id=${`pf-path-${id}`} d=${path} vector-effect="non-scaling-stroke" />
+        <clipPath id=${`pf-${id}`} clipPathUnits="objectBoundingBox"><use href=${`#pf-path-${id}`} /></clipPath>
+      </defs>
+      <use href=${`#pf-path-${id}`} fill="none" />
+    </svg>` : null}
+    ${on ? html`<svg class="pf-tick" viewBox="0 0 20 20" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10l4 4 8-8" stroke="#111" stroke-width="5"/><path d="M4 10l4 4 8-8" stroke="#fff" stroke-width="2.5"/>
+    </svg>` : null}
+  </span>`;
+}
+
+function ThemeWidget({ t, loc, theme, modeToggle, materials, current, tone = "", shape }) {
   const applied = typeof document !== "undefined" ? document.documentElement.getAttribute("data-theme") : null;
   const mode = (applied || theme) === "signal-light" ? "light" : "dark";
   const name = (m) => m?.name?.[loc] || m?.name?.en || m?.id || "";
   const chosen = materials.find((m) => m.id === current);
   return html`<div id="p-material" data-materials data-appearance class="card sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
-    <div class="pf-appearance flex items-center gap-3">
-      ${Icon("lucide:palette", "text-xl")}
+    <div class="pf-appearance">
       <div class="flex-1 min-w-0">
         <h2 class="font-medium leading-tight">${sys("appearance", loc)}</h2>
         <div class="text-xs text-muted truncate">${[chosen ? name(chosen) : null, modeToggle ? sys(mode === "dark" ? "modeNight" : "modeDay", loc) : null].filter(Boolean).join(" · ")}</div>
       </div>
-      ${modeToggle ? html`<div id="p-theme" role="radiogroup" aria-label=${T(t, "profTheme")} class="flex gap-1 p-1 rounded-full sf-inset shrink-0">
+      ${modeToggle ? html`<div id="p-theme" role="radiogroup" aria-label=${T(t, "profTheme")} class="pf-switch" onKeyDown=${moveChoice}>
         ${[["light", "day", "lucide:sun"], ["dark", "night", "lucide:moon"]].map(([m, k, glyph]) => {
           const on = mode === m;
           return html`<button key=${k} type="button" role="radio" aria-checked=${on} aria-label=${sys(k === "day" ? "modeDay" : "modeNight", loc)} data-mode=${k}
-            class=${`size-9 rounded-full grid place-items-center transition ${on ? "sf-lift2 bg-base-100" : "opacity-45"}`}
+            tabindex=${on ? 0 : -1}
             onClick=${() => A.S.theme.set(m === "dark" ? "signal" : "signal-light")}>
-            ${artOf(k) ? html`<span data-theme-art=${k} aria-hidden="true"></span>` : Icon(glyph, "text-lg")}
+            <span>${artOf(k) ? html`<span data-theme-art=${k} aria-hidden="true"></span>` : Icon(glyph, "text-lg")}</span>
           </button>`;
         })}
       </div>` : null}
     </div>
-    <div id="p-tone" role="radiogroup" aria-label=${sys("tone", loc)} class="flex items-center gap-3">
-      ${[["", "toneNormal", mode === "dark" ? "linear-gradient(135deg,#ECEDEF 0 50%,#111114 50%)" : "linear-gradient(135deg,#15171A 0 50%,#FAFAFA 50%)"], ["noir", "toneNoir", "linear-gradient(135deg,#FFFFFF,#6E6E6E 55%,#000000)"], ["green", "toneGreen", "radial-gradient(circle at 40% 36%,#D6FFA6 0 18%,#8CFF26 20% 60%,#1E4A00 100%)"], ["amber", "toneAmber", "radial-gradient(circle at 40% 36%,#FFC28A 0 18%,#FF5900 20% 60%,#4A1A00 100%)"]].map(([id, k, bg]) => {
-        const on = tone === id;
-        return html`<button key=${id || "normal"} type="button" role="radio" aria-checked=${on} aria-label=${sys(k, loc)} data-tone-id=${id}
-          class=${`size-9 rounded-full shrink-0 transition ring-offset-2 ring-offset-base-100 ${on ? "ring-2 ring-primary scale-105" : "opacity-70"}`}
-          style=${`background:${bg}`} onClick=${() => A.S.tone.set(id)}></button>`;
-      })}
+    <div class="pf-choice">
+      <span aria-hidden="true">${sys("tone", loc)}</span>
+      <div id="p-tone" role="radiogroup" aria-label=${sys("tone", loc)} onKeyDown=${moveChoice}>
+        ${[
+          ["", "toneNormal", "Flower", mode === "dark" ? "linear-gradient(135deg,#ECEDEF 0 50%,#111114 50%)" : "linear-gradient(135deg,#15171A 0 50%,#FAFAFA 50%)"],
+          ["noir", "toneNoir", "Cookie6Sided", "linear-gradient(135deg,#FFFFFF,#6E6E6E 55%,#000000)"],
+          ["green", "toneGreen", "Clover8Leaf", "radial-gradient(circle at 40% 36%,#D6FFA6 0 18%,#8CFF26 20% 60%,#1E4A00 100%)"],
+          ["amber", "toneAmber", "Sunny", "radial-gradient(circle at 40% 36%,#FFC28A 0 18%,#FF5900 20% 60%,#4A1A00 100%)"],
+        ].map(([id, k, form, bg]) => {
+          const on = tone === id;
+          return html`<button key=${id || "normal"} type="button" role="radio" aria-checked=${on} aria-label=${sys(k, loc)} data-tone-id=${id}
+            tabindex=${on ? 0 : -1} onClick=${() => A.S.tone.set(id)}>
+            <${Swatch} shape=${shape} form=${form} id=${`tone-${id || "normal"}`} bg=${bg} on=${on} />
+          </button>`;
+        })}
+      </div>
     </div>
-    ${materials.length > 1 ? html`<div class="flex gap-1 overflow-x-auto -mx-2 px-2 py-1 snap-x">
-      ${materials.map((m) => {
+    ${materials.length > 1 ? html`<div class="pf-materials" role="group" aria-label=${sys("material", loc)}>
+      ${materials.map((m, i) => {
         const on = m.id === current, sw = m.swatch?.[mode] || m.swatch?.dark;
         return html`<button key=${m.id} type="button" data-material-id=${m.id} aria-pressed=${on} aria-label=${name(m)}
-          class="flex flex-col items-center gap-1 shrink-0 w-14 snap-start" onClick=${() => A.S.material.set(m.id)}>
-          ${m.thumb
-            ? html`<img data-thumb src=${`/_rt/${m.thumb}`} alt="" loading="lazy" decoding="async" class="size-12 rounded-full object-cover bg-black" />`
-            : html`<span data-thumb class="size-12 rounded-full block" style=${sw ? `background:radial-gradient(circle at 34% 32%, ${sw[1]} 0 24%, ${sw[0]} 27%)` : ""}></span>`}
-          <span class=${`text-[0.62rem] leading-tight truncate max-w-full ${on ? "" : "text-muted"}`}>${name(m)}</span>
+          onClick=${() => A.S.material.set(m.id)}>
+          <${Swatch} material shape=${shape} form=${PETALS[i % PETALS.length]} id=${`mat-${i}`} thumb=${m.thumb}
+            bg=${sw ? `radial-gradient(circle at 34% 32%, ${sw[1]} 0 24%, ${sw[0]} 27%)` : null} on=${on} />
+          <span>${name(m)}</span>
         </button>`;
       })}
     </div>` : null}
@@ -218,7 +261,7 @@ export function Profile({ tab }) {
         onClick=${async () => { const s = await payStars(n); if (s === "paid") { celebrate(); A.toast(sys("supportThanks", loc)); } else if (s === "error" || s === "failed") A.toast(sys("supportFailed", loc)); }}>
         ${Icon("lucide:star", "text-[0.9em] opacity-80")}${n}</button>`)}</div>
     </div></div>` : null}
-    ${p.theme || materials.length > 1 ? html`<${ThemeWidget} t=${t} loc=${loc} theme=${theme} modeToggle=${!!p.theme} materials=${materials} current=${material?.id} tone=${tone} />` : null}
+    ${p.theme || materials.length > 1 ? html`<${ThemeWidget} t=${t} loc=${loc} theme=${theme} modeToggle=${!!p.theme} materials=${materials} current=${material?.id} tone=${tone} shape=${shape} />` : null}
     ${rows.length ? html`<div data-settings class="card sf-raised sf-e2 rounded-[var(--ms-r)] overflow-hidden flex flex-col pf-list">${rows}</div>` : null}
     <${VersionRow} loc=${loc} />
   </div>`;

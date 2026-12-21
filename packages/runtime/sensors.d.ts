@@ -22,6 +22,7 @@
  * **Touch**
  * - {@link haptic} — `supported`, `buzz(pattern)`, `tick()` (8 ms), `bump()` (18 ms), `ok()` ([12, 40, 12]); a silent no-op where unsupported.
  * - {@link hapticFor} — `hapticFor(el) → "tick" | "bump" | the element's own data-haptic | null`: which haptic a tap deserves; pure, so it is unit-tested rather than felt.
+ * - {@link installHaptics} — delegates pointer and keyboard activation to the same controls.
  *
  * **Position and screen**
  * - {@link geo} — `supported`; `watch(onPos, onErr, opts) → stop fn` with every spec field (`lat, lng, accuracy, altitude, altitudeAccuracy, heading, speed, t`); `once(opts) → Promise<fix>` that rejects rather than hangs. `onErr("denied" | "unavailable" | "unsupported")`.
@@ -65,8 +66,7 @@
  * ## How it fits
  * Imports Effect from fx.js and its data from sensors.config.js; `compass.start` lazy-imports geomag.js (the ~2 KB World Magnetic Model) only once a
  * compass actually runs, so the apps that merely import `haptic` never pay for it. Inside the runtime,
- * index.js imports `haptic` and `hapticFor` for the one delegated `pointerdown` listener that gives every
- * tappable control its feedback, video.js imports `wakeLock`, dpad.js imports `haptic`; tests/sensors_test.js
+ * index.js installs delegated feedback with `installHaptics`. video.js imports `wakeLock`, dpad.js imports `haptic`; tests/sensors_test.js
  * covers the pure projections and `hapticFor`. 25 farm apps import it by name — compass, handpan, rave, sun,
  * swarm and hive for the heading; sigil, homin and grain for tilt; tide, v2m, drift, sonar and wall for the
  * wake lock; pipette, flux, qr and synesth for the camera; grain for the mic; air, ruler and weather for
@@ -104,6 +104,13 @@
  * @returns "tick" | "bump" | the element's own data-haptic value, or null for none
  */
 export function hapticFor(el: any): any;
+/**
+ * Give each tap or keyboard activation one haptic response. A drag cancels a pending tap.
+ * Held game keys respond immediately and can retry a rejected first press on release.
+ * @param root event target for delegated controls, normally the window
+ * @returns a function that removes the listeners and forgets pending presses
+ */
+export function installHaptics(root: any): any;
 /**
  * Heading of the device −z axis (what the rear camera points at), degrees clockwise from north.
  * @param alpha device orientation alpha, degrees
@@ -163,12 +170,12 @@ export function camControls(track: any): {
     zoom: (z: any) => Promise<boolean>;
     focusAt: (x: any, y: any) => Promise<boolean>;
 };
-/** Short vibration feedback — `buzz(pattern)`, `tick`, `bump`, `ok`; a silent no-op where unsupported. */
+/** Short vibration feedback. Each method returns whether the browser accepted the pattern. */
 export const haptic: {
-    buzz(pattern: any): void;
-    tick(): void;
-    bump(): void;
-    ok(): void;
+    buzz(pattern: any): boolean;
+    tick(): boolean;
+    bump(): boolean;
+    ok(): boolean;
 };
 /** Geolocation as a callback `watch` or a single promised fix via `once`; errors arrive as "denied" | "unavailable" | "unsupported". */
 export const geo: {};

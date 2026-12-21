@@ -92,5 +92,7 @@ export function Letters({ locale }: {
 export const $letterNames: any;
 /** The letters typed so far, folded. */
 export const $prefix: any;
+/** Whether the header keyboard is expanded over the current view. */
+export const $lettersOpen: any;
 /** True while the letters go to a server search: every key of the alphabet is lit and the server decides. */
 export const $letterFree: any;

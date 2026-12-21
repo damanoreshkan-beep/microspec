@@ -197,12 +197,29 @@ may still declare `spec.filters` to get the systemic filter UI + persisted state
 `useStore(S.filters)`). **Runtime-internal imports must be RELATIVE** (`./astro.js`), never `/_rt/…`: the
 build copies `packages/runtime/*` verbatim; only *app* files get the `/_rt/`→`../_rt/` base-path rewrite.
 
-### Drill-down inside a tab — `S.stack`, not your own history
+### Back inside a tab
+
+Use `S.screen`, `S.detail` and the built-in sheet atoms for their corresponding screens.
+When a component manages a custom layer such as expanded search or a camera, register its
+existing dismiss action once in the owning component.
+
+```js
+import { useBackLayer } from "/_rt/overlay.js";
+useBackLayer(searching, closeSearch);
+```
+
+Keep the call unconditional. Pass a boolean for visibility. Typing in search adds no entries.
+The newest open layer closes first. Closing a detail restores the previous search and its scroll
+position. Clean mode stays underneath the content. The hook unregisters on close or unmount.
+Register each layer once. Opening a sheet through `S.sheet` already registers it.
+Exercise the close button and `h.back()` in an end-to-end test, including a nested layer.
+
+### Drill-down inside a tab
 
 A tab that lets you fall *deeper* (reel: swipe a clip → the page it came from becomes the next feed, as many
 levels as you like) is not an overlay: it's N sibling levels, and Back must unwind **one**. That is
 `S.stack` — the only overlay atom whose value is an **array**, worth one history entry **per element**
-(`/_rt/overlay.js` `overlayDepth`, unit-tested; summed by `index.js`). Never call `history.*` from an app.
+(`/_rt/overlay.js` `overlayDepth`, managed by `installNavigation`). Never call `history.*` from an app.
 
 The idiom (see `apps/reel/view.js`, `apps/reel/RESEARCH.md`):
 

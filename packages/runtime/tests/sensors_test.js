@@ -1,6 +1,6 @@
 import { assertEquals, assertAlmostEquals } from "jsr:@std/assert@1.0.19";
 import { DOMParser } from "jsr:@b-fuze/deno-dom@0.1.48";
-import { hapticFor, lookHeadingDeg, screenHeadingDeg, heldHeadingDeg, camControls, motion, motionSample } from "../sensors.js";
+import { haptic, hapticFor, installHaptics, lookHeadingDeg, screenHeadingDeg, heldHeadingDeg, camControls, motion, motionSample } from "../sensors.js";
 
 const fakeTrack = (caps, { settings = {}, reject = () => false } = {}) => {
   const calls = [];
@@ -153,6 +153,119 @@ Deno.test("hapticFor — destructive hits harder; apps can opt out or up", () =>
   assertEquals(hapticFor(el('<button id=x data-haptic="bump">clear</button>', "#x")), "bump");
   assertEquals(hapticFor(el('<button id=x data-haptic="off">silent</button>', "#x")), null, "an element that fires its own must be able to stay silent");
   assertEquals(hapticFor(el('<button id=x data-haptic="ok">saved</button>', "#x")), "ok");
+});
+
+function hapticEvents(test, accept = () => true) {
+  const root = new EventTarget();
+  const calls = [];
+  const original = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+  const supported = haptic.supported;
+  const fire = (type, target, props = {}) => {
+    const e = Object.assign(new Event(type), { pointerId: 1, pointerType: "touch", clientX: 10, clientY: 10, button: 0, ...props });
+    Object.defineProperty(e, "target", { value: target });
+    root.dispatchEvent(e);
+  };
+  Object.defineProperty(navigator, "vibrate", { configurable: true, value: (pattern) => { calls.push(pattern); return accept(calls.length); } });
+  haptic.supported = true;
+  const stop = installHaptics(root);
+  try { test({ root, calls, fire, stop }); }
+  finally {
+    stop();
+    haptic.supported = supported;
+    if (original) Object.defineProperty(navigator, "vibrate", original);
+    else delete navigator.vibrate;
+  }
+}
+
+Deno.test("installHaptics — a tap waits for release, each click of a double tap answers once", () => {
+  hapticEvents(({ root, calls, fire, stop }) => {
+    const icon = el('<button class="btn-error"><span id=i>clear</span></button>', "#i");
+    const button = icon.closest("button");
+    assertEquals(installHaptics(root), stop);
+    for (const detail of [1, 2]) {
+      fire("pointerdown", icon);
+      assertEquals(calls.length, detail - 1);
+      fire("pointerup", button, { clientY: 13 });
+      fire("click", icon, { detail });
+    }
+    fire("dblclick", icon, { detail: 2 });
+    assertEquals(calls, [18, 18]);
+    fire("pointerdown", icon);
+    stop();
+    fire("pointerup", button);
+    fire("click", button, { pointerType: "", detail: 0 });
+    assertEquals(calls, [18, 18]);
+  });
+});
+
+Deno.test("installHaptics — keyboard and assistive activation preserve explicit patterns and quiet controls", () => {
+  hapticEvents(({ calls, fire }) => {
+    const click = (markup) => fire("click", el(markup, "#x"), { pointerType: "", detail: 0 });
+    click('<button id=x data-haptic="ok">done</button>');
+    click('<button id=x data-haptic="tap">ask</button>');
+    click('<a href="/" id=x>open</a>');
+    click('<button id=x data-haptic="off">silent</button>');
+    click('<button id=x disabled>wait</button>');
+    click('<button id=x aria-disabled="true">wait</button>');
+    click('<input id=x type="SEARCH">');
+    click('<textarea id=x></textarea>');
+    click('<button id=x data-haptic="supported">unknown</button>');
+    assertEquals(calls, [[12, 40, 12], 8, 8]);
+  });
+});
+
+Deno.test("installHaptics — a rejected first press retries at release, accepted presses stay single", () => {
+  hapticEvents(({ calls, fire }) => {
+    const key = el('<button id=x data-bit="1" data-haptic="bump">left</button>', "#x");
+    fire("pointerdown", key);
+    assertEquals(calls, [18]);
+    fire("pointerup", key);
+    fire("click", key, { detail: 1 });
+    assertEquals(calls, [18, 18]);
+    fire("pointerdown", key);
+    fire("pointerup", key);
+    fire("click", key, { detail: 2 });
+    assertEquals(calls, [18, 18, 18]);
+    fire("pointerdown", el("<button id=x>go</button>", "#x"), { pointerType: "" });
+    assertEquals(calls, [18, 18, 18, 8]);
+  }, (n) => n > 1);
+});
+
+Deno.test("installHaptics — a cancelled first press cannot retry and a browser refusal stays silent", () => {
+  hapticEvents(({ calls, fire }) => {
+    const key = el('<button id=x data-bit="1">left</button>', "#x");
+    fire("pointerdown", key);
+    fire("pointercancel", key);
+    fire("pointerup", key);
+    assertEquals(calls, [8]);
+    assertEquals(haptic.bump(), false);
+    haptic.supported = false;
+    assertEquals(haptic.ok(), false);
+    assertEquals(calls, [8, 18]);
+  }, (n) => { if (n === 1) return false; throw new Error("vibration unavailable"); });
+});
+
+Deno.test("installHaptics — drag, cancel, secondary button, changed target and disabled-at-release stay silent", () => {
+  hapticEvents(({ calls, fire }) => {
+    const button = el("<button id=x>go</button>", "#x");
+    fire("pointerdown", button);
+    fire("pointermove", button, { clientX: 24 });
+    fire("pointerup", button);
+    fire("click", button, { detail: 1 });
+    fire("pointerdown", button);
+    fire("pointerup", button, { clientY: 38 });
+    fire("pointerdown", button);
+    fire("pointercancel", button);
+    fire("pointerup", button);
+    fire("pointerdown", button, { pointerType: "mouse", button: 2 });
+    fire("pointerup", button, { pointerType: "mouse", button: 2 });
+    fire("pointerdown", button);
+    fire("pointerup", el("<button id=x>other</button>", "#x"));
+    fire("pointerdown", button);
+    button.disabled = true;
+    fire("pointerup", button);
+    assertEquals(calls, []);
+  });
 });
 
 Deno.test("motionSample — spec axes (alpha→x, beta→y, gamma→z), null for a missing or partial vector", () => {

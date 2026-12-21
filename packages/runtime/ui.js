@@ -113,12 +113,21 @@ export const SHEET_BOX = "modal-box rounded-t-[1.75rem] max-w-[min(36rem,100vw)]
  */
 export function Sheet({ id, open, onClose, title, subtitle, icon, locale, size = "md", tone = "glass", children }) {
   const loc = locale || (typeof document !== "undefined" ? document.documentElement.lang : "") || "en";
-  const ref = useRef();
-  useEffect(() => { const d = ref.current; if (!d) return; if (open) { if (!d.open) d.showModal?.(); } else d.close?.(); }, [open]);
+  const ref = useRef(), ownCloses = useRef(0);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open) { if (!d.open) d.showModal?.(); }
+    else if (d.open) { ownCloses.current++; d.close?.(); }
+  }, [open]);
+  const onDialogClose = (e) => {
+    if (ownCloses.current) ownCloses.current--;
+    else if (!e.currentTarget.open) onClose?.(e);
+  };
   const { boxRef, grip } = useSheetDrag(onClose);
   const box = `${SHEET_BOX} ${size === "lg" ? "min-h-[50dvh]" : ""} ${tone === "frost" ? "backdrop-blur-xl border border-base-content/10" : ""}`;
   const frostBg = tone === "frost" ? "background:color-mix(in oklch, var(--color-base-100) 60%, transparent)" : null;
-  return html`<dialog id=${id} ref=${ref} class="modal modal-bottom" onClose=${onClose}>
+  return html`<dialog id=${id} aria-label=${typeof title === "string" ? title : null} ref=${ref} class="modal modal-bottom" onClose=${onDialogClose}>
     <div ref=${boxRef} class=${box} style=${frostBg}>${grip}
       ${title ? html`<div class="flex items-center gap-2 shrink-0">
         ${icon ? Icon(icon, "shrink-0 text-[length:var(--ms-icon)] text-[var(--app-accent)]") : null}

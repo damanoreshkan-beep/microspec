@@ -23,6 +23,7 @@
  * **Touch**
  * - {@link haptic} — `supported`, `buzz(pattern)`, `tick()` (8 ms), `bump()` (18 ms), `ok()` ([12, 40, 12]); a silent no-op where unsupported.
  * - {@link hapticFor} — `hapticFor(el) → "tick" | "bump" | the element's own data-haptic | null`: which haptic a tap deserves; pure, so it is unit-tested rather than felt.
+ * - {@link installHaptics} — delegates pointer and keyboard activation to the same controls.
  *
  * **Position and screen**
  * - {@link geo} — `supported`; `watch(onPos, onErr, opts) → stop fn` with every spec field (`lat, lng, accuracy, altitude, altitudeAccuracy, heading, speed, t`); `once(opts) → Promise<fix>` that rejects rather than hangs. `onErr("denied" | "unavailable" | "unsupported")`.
@@ -66,8 +67,7 @@
  * ## How it fits
  * Imports Effect from fx.js and its data from sensors.config.js; `compass.start` lazy-imports geomag.js (the ~2 KB World Magnetic Model) only once a
  * compass actually runs, so the apps that merely import `haptic` never pay for it. Inside the runtime,
- * index.js imports `haptic` and `hapticFor` for the one delegated `pointerdown` listener that gives every
- * tappable control its feedback, video.js imports `wakeLock`, dpad.js imports `haptic`; tests/sensors_test.js
+ * index.js installs delegated feedback with `installHaptics`. video.js imports `wakeLock`, dpad.js imports `haptic`; tests/sensors_test.js
  * covers the pure projections and `hapticFor`. 25 farm apps import it by name — compass, handpan, rave, sun,
  * swarm and hive for the heading; sigil, homin and grain for tilt; tide, v2m, drift, sonar and wall for the
  * wake lock; pipette, flux, qr and synesth for the camera; grain for the mic; air, ruler and weather for
@@ -115,10 +115,10 @@ const firstFrom = (subscribe) => Effect.acquireUseRelease(
   (sub) => Effect.sync(() => sub.stop?.()),
 );
 
-/** Short vibration feedback — `buzz(pattern)`, `tick`, `bump`, `ok`; a silent no-op where unsupported. */
+/** Short vibration feedback. Each method returns whether the browser accepted the pattern. */
 export const haptic = {
   supported: canVibrate,
-  buzz: (pattern) => { try { if (canVibrate) navigator.vibrate(pattern); } catch { } },
+  buzz: (pattern) => { try { return haptic.supported && navigator.vibrate(pattern) !== false; } catch { return false; } },
   tick: () => haptic.buzz(8),
   bump: () => haptic.buzz(18),
   ok: () => haptic.buzz([12, 40, 12]),
@@ -132,16 +132,74 @@ const QUIET_INPUT = /^(text|search|email|url|tel|password|number)$/;
  * @returns "tick" | "bump" | the element's own data-haptic value, or null for none
  */
 export function hapticFor(el) {
-  const t = el?.closest?.(TAPPABLE);
+  return controlHaptic(el?.closest?.(TAPPABLE));
+}
+
+function controlHaptic(t) {
   if (!t) return null;
   if (t.disabled === true || t.hasAttribute?.("disabled") || t.getAttribute?.("aria-disabled") === "true") return null;
   const want = t.getAttribute?.("data-haptic");
   if (want) return want === "off" ? null : want;
   const tag = (t.tagName || "").toLowerCase();
-  const type = t.getAttribute?.("type") || t.type || "text";
+  const type = (t.getAttribute?.("type") || t.type || "text").toLowerCase();
   if (tag === "textarea" || (tag === "input" && QUIET_INPUT.test(type))) return null;
   if (t.classList?.contains("btn-error")) return "bump";
   return "tick";
+}
+
+const hapticListeners = new WeakMap();
+const playHaptic = (pattern) => {
+  if (pattern === "tap" || pattern === "tick") return haptic.tick();
+  if (pattern === "bump") return haptic.bump();
+  if (pattern === "ok") return haptic.ok();
+};
+
+/**
+ * Give each tap or keyboard activation one haptic response. A drag cancels a pending tap.
+ * Held game keys respond immediately and can retry a rejected first press on release.
+ * @param root event target for delegated controls, normally the window
+ * @returns a function that removes the listeners and forgets pending presses
+ */
+export function installHaptics(root) {
+  if (!haptic.supported) return () => {};
+  if (hapticListeners.has(root)) return hapticListeners.get(root);
+  const presses = new Map();
+  const control = (e) => e.target?.closest?.(TAPPABLE);
+  const cancel = (e) => presses.delete(e.pointerId);
+  const down = (e) => {
+    cancel(e);
+    if (e.button > 0) return;
+    const target = control(e);
+    const pattern = controlHaptic(target);
+    if (!pattern) return;
+    const key = target.hasAttribute("data-bit") || (target.hasAttribute("data-key") && target.hasAttribute("data-act"));
+    if ((!e.pointerType || key) && playHaptic(pattern) !== false) return;
+    presses.set(e.pointerId, { target, key, x: e.clientX, y: e.clientY });
+  };
+  const move = (e) => {
+    const p = presses.get(e.pointerId);
+    if (p && (Math.abs(e.clientX - p.x) > 8 || Math.abs(e.clientY - p.y) > 8)) cancel(e);
+  };
+  const up = (e) => {
+    move(e);
+    const p = presses.get(e.pointerId);
+    if (!p) return;
+    cancel(e);
+    if (p.key || control(e) === p.target) playHaptic(controlHaptic(p.target));
+  };
+  const click = (e) => {
+    if (!e.pointerType && e.detail === 0 && !e.button) playHaptic(hapticFor(e.target));
+  };
+  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: cancel, click };
+  for (const [type, fn] of Object.entries(events)) root.addEventListener(type, fn, { capture: true, passive: true });
+  const stop = () => {
+    if (hapticListeners.get(root) !== stop) return;
+    for (const [type, fn] of Object.entries(events)) root.removeEventListener(type, fn, true);
+    presses.clear();
+    hapticListeners.delete(root);
+  };
+  hapticListeners.set(root, stop);
+  return stop;
 }
 
 /** Geolocation as a callback `watch` or a single promised fix via `once`; errors arrive as "denied" | "unavailable" | "unsupported". */

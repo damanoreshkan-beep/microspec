@@ -38,11 +38,14 @@ import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
 import { pathOf, shapeOf } from "./shape.js";
 import { sys } from "./i18n.js";
+import { useBackLayer } from "./overlay.js";
 
 /** The names the mounted comb shows, in its order. */
 export const $letterNames = atom([]);
 /** The letters typed so far, folded. */
 export const $prefix = atom("");
+/** Whether the header keyboard is expanded over the current view. */
+export const $lettersOpen = atom(false);
 /** True while the letters go to a server search: every key of the alphabet is lit and the server decides. */
 export const $letterFree = atom(false);
 
@@ -145,7 +148,7 @@ const typing = (el) => !!el && (el.isContentEditable || /^(input|textarea|select
  */
 export function Letters({ locale = "en" }) {
   const names = useStore($letterNames), prefix = useStore($prefix), free = useStore($letterFree);
-  const [open, setOpen] = useState(false);
+  const open = useStore($lettersOpen), setOpen = (value) => $lettersOpen.set(value);
   const [pick, setPick] = useState("");
   const root = useRef(null);
   const first = useMemo(() => nextOf(names, ""), [names]);
@@ -161,7 +164,10 @@ export function Letters({ locale = "en" }) {
   const show = free || first.lit.size >= 2;
   const can = (c) => (free ? WORD.test(c) : now.lit.has(c));
 
-  useEffect(() => { if (!free && prefix && !now.hits.length) $prefix.set(""); }, [now, prefix, free]);
+  useBackLayer(open && show, () => setOpen(false));
+  useEffect(() => { if (!show) setOpen(false); }, [show]);
+  useEffect(() => () => $lettersOpen.set(false), []);
+  useEffect(() => { if (!free && names.length && prefix && !now.hits.length) $prefix.set(""); }, [names, now, prefix, free]);
   useEffect(() => {
     if (!show) return;
     const onKey = (e) => {

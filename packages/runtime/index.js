@@ -59,9 +59,9 @@ import { render } from "preact";
 import { html } from "htm/preact";
 import { validateSpec } from "./validate.js";
 import { createApp } from "./store.js";
-import { overlayDepth } from "./overlay.js";
+import { installNavigation } from "./overlay.js";
 import { setApp, App } from "./render.js";
-import { haptic, hapticFor } from "./sensors.js";
+import { haptic, installHaptics } from "./sensors.js";
 import { installSealedFetch } from "./sealedfetch.js";
 import { gate } from "./gate.js";
 import { loadMaterials, applyMaterial } from "./material.js";
@@ -125,69 +125,21 @@ export function start(spec, arg2) {
   applyLang(S.locale.get());
   S.locale.listen(applyLang);
 
-  addEventListener("pointerdown", (e) => {
-    const pattern = hapticFor(e.target);
-    if (pattern) haptic[pattern]?.();
-  }, { capture: true, passive: true });
+  installHaptics(window);
+  installNavigation(S, window, () => app.toast("__exit__"), () => haptic.tick());
 
   render(html`<${App} />`, document.getElementById("app"));
   try { clearTimeout(globalThis.__msBootT); } catch { }
   const boot = document.getElementById("boot");
   if (boot && !/[?&]__boot\b/.test(location.search)) { requestAnimationFrame(() => { boot.classList.add("gone"); setTimeout(() => boot.remove(), 450); }); }
   S.tab.listen(() => { window.scrollTo({ top: 0 }); if (S.screen.get()) S.screen.set(null); });
-  S.detail.listen((v) => { if (v == null && S.screen.get()) S.screen.set(null); });
 
-  const overlays = [
-    [S.clean, () => S.clean.set(false), (v) => v === true],
-    [S.stack, () => S.stack.set(S.stack.get().slice(0, -1)), (v) => v],
-    [S.sheet, () => S.sheet.set(false), (v) => v === true],
-    [S.installOpen, () => S.installOpen.set(false), (v) => v === true],
-    [S.qrOpen, () => S.qrOpen.set(false), (v) => v === true],
-    [S.detail, () => S.detail.set(null), (v) => v != null],
-    [S.screen, () => S.screen.set(null), (v) => v != null],
-    [S.player, () => S.player.set(null), (v) => v != null],
-    [S.confirm, () => S.confirm.set(null), (v) => v != null],
-  ];
-  const depthOf = ([a, , isOpen]) => overlayDepth(isOpen(a.get()));
-  const openCount = () => overlays.reduce((n, o) => n + depthOf(o), 0);
-  const anyOpen = () => openCount() > 0;
-  let depth = 0, fromPop = false, selfBack = 0, exitArmed = false, exitTimer;
-  const tell = () => { const r = document.documentElement; r.dataset.msOverlays = String(depth); r.dataset.msOverlayPending = String(selfBack); };
-  for (const [a] of overlays) a.listen(() => {
-    const n = openCount();
-    if (fromPop) { depth = n; tell(); return; }
-    if (n > depth) { const d = n - depth; depth = n; for (let i = 0; i < d; i++) history.pushState({ msOverlay: 1 }, ""); }
-    else if (n < depth) { const d = depth - n; depth = n; if (history.state?.msOverlay) { selfBack++; history.go(-d); } }
-    tell();
-  });
-  tell();
   try {
     const q = new URLSearchParams(location.search);
     const want = q.get("screen");
     if (want) S.screen.set(want);
     if (q.get("install") && !matchMedia("(display-mode: standalone)").matches) S.installOpen.set(true);
   } catch { }
-
-  history.pushState({ msRoot: 1 }, "");
-  addEventListener("popstate", () => {
-    if (selfBack) { selfBack--; tell(); return; }
-    if (anyOpen()) {
-      for (let i = overlays.length - 1; i >= 0; i--) {
-        const [, close] = overlays[i];
-        if (!depthOf(overlays[i])) continue;
-        fromPop = true; try { close(); } finally { fromPop = false; }
-        depth = openCount();
-        break;
-      }
-      tell();
-      return;
-    }
-    if (exitArmed) { clearTimeout(exitTimer); exitArmed = false; history.back(); return; }
-    exitArmed = true;
-    history.pushState({ msRoot: 1 }, "");
-    app.toast("__exit__");
-    exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
-  });
 
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); S.installEvent.set(e); });
   addEventListener("appinstalled", () => { S.installEvent.set(null); S.installOpen.set(false); });

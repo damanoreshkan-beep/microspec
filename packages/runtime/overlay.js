@@ -1,62 +1,155 @@
 /* @ts-self-types="./overlay.d.ts" */
 /**
- * # runtime/overlay.js — the arithmetic the Back-button routing runs on
+ * # runtime/overlay.js — Back navigation for app screens and temporary layers
  *
- * One pure function: how many history entries an overlay atom's value is worth. The bootstrap (`index.js`)
- * keeps history balanced with the open overlays — one `pushState` per open layer, one `history.go` back per
- * layer closed from the UI — so that system Back closes the top layer and never exits the app by accident.
- * That invariant is the one every farm app inherits without writing a line, so the counting behind it lives
- * here, dependency-free and unit-tested, rather than inline in the bootstrap where nothing could prove it.
- * The lesson is the stack: a drill-down (`S.stack=["a","b"]`) is worth its LENGTH, one entry per level, which
- * is what lets Back unwind a dive one step at a time instead of collapsing the whole dive in a single press.
- *
- * ![The overlay module's map](https://cdn.jsdelivr.net/gh/damanoreshkan-beep/microspec@main/docs/art/module-overlay.svg)
- *
- * ## Import
- * ```js
- * import { overlayDepth } from "/_rt/overlay.js";                    // an app's page: the import map resolves /_rt/
- * import { overlayDepth } from "@microspec/core/runtime/overlay.js";  // a product rt/ module or a Deno test
- * ```
- *
- * ## What it exports
- * - {@link overlayDepth} — `overlayDepth(v)`: an array's length, 1 for any other truthy value, 0 for a falsy one.
+ * Each active layer gets one history entry. Drill-down stacks get one per level.
+ * The most recently opened layer closes first, with clean mode beneath all views.
+ * State inside a layer, including
+ * search text, remains with its owner and never goes into browser history.
  *
  * ## In practice
  * ```js
- * import { overlayDepth } from "./overlay.js";                       // runtime/index.js, the bootstrap
- *
- * // [atom, close(), isOpen(value)] — ordered BOTTOM → TOP; Back closes the top one only
- * const overlays = [
- *   [S.stack, () => S.stack.set(S.stack.get().slice(0, -1)), (v) => v],   // one entry PER level
- *   [S.sheet, () => S.sheet.set(false), (v) => v === true],
- *   [S.detail, () => S.detail.set(null), (v) => v != null],
- * ];
- * const depthOf = ([a, , isOpen]) => overlayDepth(isOpen(a.get()));
- * const openCount = () => overlays.reduce((n, o) => n + depthOf(o), 0);
- * // openCount() grew by d → d × history.pushState; shrank by d → history.go(-d)
+ * import { useBackLayer } from "/_rt/overlay.js";
+ * useBackLayer(searching, closeSearch);
  * ```
- *
- * ## How it fits
- * Imports nothing. `runtime/index.js` is its one caller: the bootstrap sums `overlayDepth` over every routed
- * atom (clean, stack, sheet, installOpen, qrOpen, detail, screen, player, confirm) to know how many history
- * entries the app currently owes. No farm app imports it directly — all 74 apps inherit the invariant
- * through the bootstrap, and the generated `sw.js` of each precaches it as part of `/_rt/`. The unit gate
- * holds it in `tests/overlay_test.js`.
- *
- * ## Invariants and pitfalls
- * - Depth, not a boolean count: every overlay is worth 1 entry except a stack overlay, worth its length.
- * - An empty stack (`[]`) is closed — 0, not 1. `null`, `false` and `undefined` are 0; a detail object is 1.
- * - A stack can grow by more than one in a tick; the bootstrap pushes that many entries, so the count
- *   must be exact, never clamped to 1.
- * - The function is pure and knows nothing about atoms — it is handed the value the overlay's `isOpen`
- *   predicate produced, which is why `S.stack` passes the array through untouched.
+ * Use this hook for a view outside the built-in routing atoms. A sheet already
+ * controlled by **S.screen** or **S.sheet** has its own entry.
  * @module
  */
+import { useLayoutEffect, useRef } from "preact/hooks";
+import { atom } from "nanostores";
+
+const layers = atom([]);
 
 /**
- * How many history entries an overlay atom's value is worth: a stack's length, 1 for an open plain overlay,
- * 0 when closed.
- * @param v the overlay atom's value (array, truthy, or falsy)
- * @returns the depth as a non-negative integer
+ * Count one history entry per stack level or one for an open layer.
+ * @param v a layer's open state or a drill-down array
+ * @returns the number of open levels
  */
 export const overlayDepth = (v) => (Array.isArray(v) ? v.length : v ? 1 : 0);
+
+/**
+ * Register a temporary view outside the built-in routing atoms.
+ * @param {() => void} dismiss close this view using its usual cancellation path
+ * @returns a function to unregister when the view closes or unmounts
+ */
+export function registerBackLayer(dismiss) {
+  const layer = { dismiss };
+  layers.set([...layers.get(), layer]);
+  return () => {
+    const current = layers.get();
+    if (current.includes(layer)) layers.set(current.filter((v) => v !== layer));
+  };
+}
+
+/**
+ * Give a mounted view one Back step for as long as it is open.
+ * @param {boolean} active whether the layer is currently open
+ * @param {() => void} dismiss close only this layer
+ * @returns nothing
+ */
+export function useBackLayer(active, dismiss) {
+  const handler = useRef(dismiss);
+  handler.current = dismiss;
+  useLayoutEffect(() => {
+    if (active) return registerBackLayer(() => handler.current());
+  }, [!!active]);
+}
+
+/**
+ * Keep browser history in sync with open views in creation order.
+ * @param S the app state from createApp
+ * @param host window with History and the root element
+ * @param {() => void} onRoot prompt for a second Back at the app root
+ * @param {() => void} onDismiss acknowledge a user-initiated Back
+ * @returns a function to remove listeners when the app is disposed
+ */
+export function installNavigation(S, host, onRoot, onDismiss) {
+  const { history, document } = host;
+  const data = document.documentElement.dataset;
+  const frames = [];
+  const subscriptions = [];
+  let depth = 0, pending = false, queued = false, disposed = false, exitUntil = 0;
+  const report = () => {
+    data.msOverlays = String(frames.length);
+    data.msOverlayPending = pending ? "1" : "0";
+  };
+  const sync = () => {
+    queued = false;
+    if (disposed || pending) return;
+    if (frames.length < depth) {
+      pending = true;
+      history.go(frames.length - depth);
+    }
+    while (depth < frames.length) {
+      history.pushState({ msOverlay: 1, msDepth: depth + 1 }, "");
+      depth++;
+    }
+    report();
+  };
+  const changed = () => {
+    exitUntil = 0;
+    report();
+    if (!queued) {
+      queued = true;
+      queueMicrotask(sync);
+    }
+  };
+  const watch = (source, close, count = overlayDepth) => {
+    const layer = { source, dismiss: close };
+    let n = 0;
+    subscriptions.push(source.subscribe((value) => {
+      const next = count(value);
+      if (n === next) return;
+      while (n > next) {
+        const at = frames.lastIndexOf(layer);
+        if (source === S.detail && frames.slice(at + 1).some((item) => item.source === S.screen)) S.screen.set(null);
+        frames.splice(at, 1);
+        n--;
+      }
+      while (n < next) {
+        if (source === S.clean) frames.unshift(layer);
+        else frames.push(layer);
+        n++;
+      }
+      changed();
+    }));
+  };
+  const pop = (e) => {
+    const target = e.state?.msDepth || 0;
+    const wasPending = pending;
+    pending = false;
+    const forward = target > depth;
+    depth = target;
+    if (wasPending || forward) { sync(); return; }
+    const top = frames.at(-1);
+    if (top) {
+      top.dismiss();
+      onDismiss();
+      changed();
+      return;
+    }
+    if (Date.now() < exitUntil) { exitUntil = 0; history.back(); return; }
+    exitUntil = Date.now() + 2000;
+    history.pushState({ msRoot: 1 }, "");
+    onRoot();
+  };
+  if (!history.state?.msRoot) history.pushState({ msRoot: 1 }, "");
+  host.addEventListener("popstate", pop);
+  watch(S.clean, () => S.clean.set(false));
+  watch(S.stack, () => S.stack.set(S.stack.get().slice(0, -1)));
+  for (const source of [S.sheet, S.installOpen, S.qrOpen]) watch(source, () => source.set(false));
+  for (const source of [S.detail, S.screen, S.player, S.confirm]) watch(source, () => source.set(null), (v) => Number(v != null));
+  subscriptions.push(layers.subscribe((current, previous = []) => {
+    for (const layer of previous) {
+      if (!current.includes(layer)) frames.splice(frames.indexOf(layer), 1);
+    }
+    for (const layer of current) if (!previous.includes(layer)) frames.push(layer);
+    changed();
+  }));
+  return () => {
+    disposed = true;
+    host.removeEventListener("popstate", pop);
+    for (const stop of subscriptions) stop();
+  };
+}

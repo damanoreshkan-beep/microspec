@@ -304,11 +304,8 @@ Deno.test("clean screen: the chrome that unmounts takes its measurements with it
   const door = /data-clean-exit class="([^"]+)"/.exec(render);
   assert(door && /\bbtn-ghost\b/.test(door[1]) && /\bsf-frost\b/.test(door[1]),
     `the clean-screen door is extruded (${door?.[1]}) — it needs btn-ghost + sf-frost, or it wears a white halo on the screen it just cleared`);
-  assert(/\[S\.clean, \(\) => S\.clean\.set\(false\), \(v\) => v === true\]/.test(index),
-    "S.clean is not registered as an overlay — Back would leave the app instead of giving the chrome back");
-  const overlays = /const overlays = \[([\s\S]*?)\n  \];/.exec(index)[1];
-  assert(overlays.trimStart().split("\n").filter((l) => l.trim().startsWith("[S.")).shift().includes("S.clean"),
-    "S.clean must be the BOTTOM-most overlay — a dive taken with the chrome hidden has to unwind before the chrome comes back");
+  assert(/installNavigation\(S, window,/.test(index), "the app must install Back handling before rendering");
+  assert(index.indexOf("installNavigation(S, window,") < index.indexOf("render(html"), "the root entry must precede mounted layers");
 
   const sys = /export const SYS = \{([\s\S]*?)\n\};/.exec(i18n)[1];
   for (const k of ["clean", "cleanExit"]) {

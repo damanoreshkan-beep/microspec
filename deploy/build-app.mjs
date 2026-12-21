@@ -13,7 +13,7 @@ async function copyTree(src, dst) {
   }
 }
 
-export async function buildAppCompat({ srcDir, outDir, rtDir, sharedSources = [] }) {
+export async function buildAppCompat({ srcDir, outDir, rtDir, sharedSources = [], vendor = false }) {
   const html = await Deno.readTextFile(`${srcDir}/index.html`);
 
   const entry = html.match(/<script type="module">([\s\S]*?)<\/script>/);
@@ -33,17 +33,19 @@ export async function buildAppCompat({ srcDir, outDir, rtDir, sharedSources = []
   await Deno.writeTextFile(`${stage}/entry.js`, entry[1]);
   await Deno.writeTextFile(`${stage}/importmap.json`, JSON.stringify(importmap, null, 2));
 
+  const source = vendor ? ["--no-config", "--lock=deno.lock", "--vendor", "--frozen", "--deny-import"] : [];
+  const attempts = vendor ? 1 : 2;
   let bundle;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    bundle = await new Deno.Command("deno", {
-      args: ["bundle", "--platform", "browser", "--minify", "--import-map", `${stage}/importmap.json`, `${stage}/entry.js`, "-o", `${outDir}/app.js`],
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    bundle = await new Deno.Command(Deno.execPath(), {
+      args: ["bundle", "--platform", "browser", "--minify", ...source, "--import-map", `${stage}/importmap.json`, `${stage}/entry.js`, "-o", `${outDir}/app.js`],
       stdout: "piped", stderr: "piped",
     }).output();
     if (bundle.success) break;
-    if (attempt < 3) await new Promise((r) => setTimeout(r, 4000 * attempt));
+    if (attempt < attempts) await new Promise((r) => setTimeout(r, 4000 * attempt));
   }
   await Deno.remove(stage, { recursive: true }).catch(() => {});
-  if (!bundle.success) throw new Error(`deno bundle failed 3 times: ${dec.decode(bundle.stderr).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-12).join(" ⏎ ")}`);
+  if (!bundle.success) throw new Error(`deno bundle failed after ${attempts} attempt(s): ${dec.decode(bundle.stderr).replace(/\x1b\[[0-9;]*m/g, "").trim()}`);
 
   const appJs = [];
   for await (const e of Deno.readDir(srcDir)) {
@@ -99,6 +101,6 @@ if (import.meta.main) {
   for await (const f of Deno.readDir(RT)) if (f.name.endsWith(".css") && (await isF(f))) await Deno.copyFile(`${RT}/${f.name}`, `${ROOT}/dist-compat/_rt/${f.name}`);
   const sharedSources = [];
   for await (const f of Deno.readDir(RT)) if (f.name.endsWith(".js") && !f.name.endsWith("_test.js") && (await isF(f))) sharedSources.push(await Deno.readTextFile(`${RT}/${f.name}`));
-  const r = await buildAppCompat({ srcDir: APP, outDir: OUT, rtDir: RT, sharedSources });
+  const r = await buildAppCompat({ srcDir: APP, outDir: OUT, rtDir: RT, sharedSources, vendor: Deno.args.includes("--vendor") });
   console.log(`built dist-compat/${id}/  app.js ${r.jsKB}KB  app.css ${r.cssKB}KB  (${r.candidateCount} tw candidates) — compat gate clean`);
 }

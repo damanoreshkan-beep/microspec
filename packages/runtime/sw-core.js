@@ -225,14 +225,27 @@ self.addEventListener("install", (e) => e.waitUntil(precache()));
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname);
 
 async function precache() {
-  if (HASHED && (await caches.has(APP_CACHE)) && (await (await caches.open(APP_CACHE)).match(new URL("./index.html", self.location).href))) return;
   const seen = new Set();
+  const required = HASHED ? [...SHELL].filter((href) => href && cacheNameFor(new URL(href)) === APP_CACHE) : [];
+  if (required.length && await caches.has(APP_CACHE)) {
+    const cache = await caches.open(APP_CACHE);
+    await Promise.all(required.map(async (href) => {
+      if (cacheable(await cache.match(href))) seen.add(href);
+    }));
+    if (seen.size === required.length) return;
+  }
   await Promise.allSettled((CFG.precache || []).map((raw) => {
     if (LOCAL && /^https?:\/\//.test(raw)) return Promise.resolve();
     let href;
     try { href = new URL(raw, self.location).href; } catch { return Promise.resolve(); }
     return walk(href, seen, 0);
   }));
+  if (required.length) {
+    const cache = await caches.open(APP_CACHE);
+    await Promise.all(required.map(async (href) => {
+      if (!cacheable(await cache.match(href))) throw new Error(`Incomplete app cache: ${href}`);
+    }));
+  }
 }
 
 async function walk(href, seen, depth) {

@@ -495,6 +495,19 @@ textarea.input-lg, textarea.textarea-lg { min-height: 3rem; padding-block: calc(
 .pf-form > svg path { fill: color-mix(in oklch, var(--color-primary) 11%, transparent);
   stroke: color-mix(in oklch, var(--color-primary) 30%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .pf-hero > svg path { fill: color-mix(in oklch, var(--color-primary) 16%, transparent); }
+[data-app-card] { container-type: inline-size; }
+@container (max-width: 20rem) {
+  .pf-acts:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0.875rem; }
+}
+@media (max-width: 300px) {
+  html:not(.ms-fit) [data-profile] { margin-right: var(--dock-w, 0px); }
+  [data-profile] .card-body { padding-inline: 0.75rem; }
+  [data-profile] #p-tone { gap: 0.5rem; }
+  [data-profile] .pf-list > :has(#p-lang) { padding-inline: 0.5rem; gap: 0.375rem; }
+  [data-profile] .pf-appearance { flex-wrap: wrap; }
+  [data-profile] .pf-appearance > .flex-1 { min-width: 6rem; }
+  [data-profile] #p-theme { margin-inline: auto; }
+}
 .pf-list > * + * { border-top: 1px solid color-mix(in oklch, var(--color-base-content) 10%, transparent); }
 .ac-fill { background: var(--ds-fill, var(--ds-scatter, none)) center / 140% auto no-repeat, var(--color-base-200); }
 .ac-rim path { fill: none; stroke: color-mix(in oklch, var(--app-accent) 80%, white); stroke-width: 1.5; vector-effect: non-scaling-stroke;

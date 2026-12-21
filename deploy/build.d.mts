@@ -19,7 +19,7 @@
  * assembles)", after counts and sw; the product's deploy runs it, judges dist/ with dist-eye, then rsyncs.
  *
  * ## Flags and arguments
- * None — it reads the tree it is run in. One environment variable: `GITHUB_SHA` stamps `BUILD` in
+ * `--vendor` bundles the locked browser modules from `vendor/`. `GITHUB_SHA` stamps `BUILD` in
  * dist/_rt/build.js (first 7 characters); absent, the stamp is `dev`. Versions come from git history —
  * `CORE` is 1.<commits touching packages/runtime>, an app's is 1.<commits touching apps/<id>> — so a
  * shallow clone yields a low but deterministic number, never a manual bump.

@@ -6,7 +6,7 @@ import { T, sys, appLocales, LOCALE_LABEL } from "./i18n.js";
 import { CORE, BUILD, appVersion } from "./version.js";
 import { refreshNow } from "./update.js";
 import { permLabels } from "./permissions.js";
-import { $perf, togglePerf } from "./perf.js";
+import { $displayMode, $perf, togglePerf } from "./perf.js";
 import { inTelegram, payStars, celebrate } from "./tma.js";
 import * as backend from "./backend.js";
 
@@ -53,16 +53,31 @@ const artOf = (k) => {
   try { const v = getComputedStyle(document.documentElement).getPropertyValue(`--ds-art-${k}`).trim(); return !!v && v !== "none"; }
   catch { return false; }
 };
+function DisplayMode({ loc }) {
+  const saved = useStore($displayMode);
+  const current = saved === "full" || saved === "lite" ? saved : "auto";
+  return html`<fieldset id="p-display" class="min-w-0 border-t border-base-content/10 pt-3">
+    <legend class="sr-only">${sys("displayMode", loc)}</legend>
+    <div class="grid grid-cols-3 gap-1 p-1 rounded-full sf-inset">
+      ${[["auto", "displayAuto"], ["full", "displayFull"], ["lite", "displayLite"]].map(([value, key]) => html`
+        <label key=${value} data-display=${value} class="relative cursor-pointer min-w-0">
+          <input type="radio" name="display" value=${value} class="peer sr-only" checked=${current === value} onChange=${() => $displayMode.set(value)} />
+          <span class=${`flex items-center justify-center rounded-full min-h-[max(2.75rem,var(--ms-ctl))] border text-sm font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${current === value ? "sf-lift2 bg-base-100 border-base-content/30" : "border-transparent text-muted"}`}>${sys(key, loc)}</span>
+        </label>`)}
+    </div>
+  </fieldset>`;
+}
+
 function ThemeWidget({ t, loc, theme, modeToggle, materials, current, tone = "" }) {
   const applied = typeof document !== "undefined" ? document.documentElement.getAttribute("data-theme") : null;
   const mode = (applied || theme) === "signal-light" ? "light" : "dark";
   const name = (m) => m?.name?.[loc] || m?.name?.en || m?.id || "";
   const chosen = materials.find((m) => m.id === current);
-  return html`<div id="p-material" data-materials class="card sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
-    <div class="flex items-center gap-3">
+  return html`<div id="p-material" data-materials data-appearance class="card sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
+    <div class="pf-appearance flex items-center gap-3">
       ${Icon("lucide:palette", "text-xl")}
       <div class="flex-1 min-w-0">
-        <div class="font-medium truncate">${sys("material", loc)}</div>
+        <h2 class="font-medium leading-tight">${sys("appearance", loc)}</h2>
         <div class="text-xs text-muted truncate">${[chosen ? name(chosen) : null, modeToggle ? sys(mode === "dark" ? "modeNight" : "modeDay", loc) : null].filter(Boolean).join(" · ")}</div>
       </div>
       ${modeToggle ? html`<div id="p-theme" role="radiogroup" aria-label=${T(t, "profTheme")} class="flex gap-1 p-1 rounded-full sf-inset shrink-0">
@@ -96,6 +111,7 @@ function ThemeWidget({ t, loc, theme, modeToggle, materials, current, tone = "" 
         </button>`;
       })}
     </div>` : null}
+    <${DisplayMode} loc=${loc} />
   </div></div>`;
 }
 
@@ -113,7 +129,7 @@ function FormGlyph({ shape, seed, cls, children }) {
 }
 function ActKey({ a, shape }) {
   const inner = html`<${FormGlyph} shape=${shape} seed=${a.id} cls="w-14 h-14 text-primary">${a.mark ? html`<${a.mark} />` : Icon(a.icon, "text-2xl")}<//>
-    <span class="text-[0.72rem] leading-tight text-center line-clamp-2 text-base-content/85">${a.label}</span>`;
+    <span class="max-w-full text-[0.72rem] leading-tight text-center line-clamp-2 text-base-content/85">${a.label}</span>`;
   const cls = "flex flex-col items-center gap-1.5 min-w-0 ms-press";
   return a.href
     ? html`<a id=${a.id} href=${a.href} target="_blank" rel="noopener" class=${cls}>${inner}</a>`
@@ -180,7 +196,7 @@ export function Profile({ tab }) {
     p.source ? html`<${SetRow} icon=${p.source.icon || "lucide:database"} label=${T(t, p.source.label)} href=${p.source.url} end=${arrow} />` : null,
     ...(p.links || []).map((l, i) => html`<${SetRow} key=${"link" + i} id=${"p-link-" + i} icon=${l.icon || "lucide:link"} label=${T(t, l.label)} href=${l.url} end=${arrow} />`),
   ].filter(Boolean);
-  return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
+  return html`<div data-profile class="flex flex-col gap-[var(--ms-gap)] pt-1">
     ${account ? html`<${AccountSlot} github=${account === "github" ? "primary" : "quiet"} loc=${loc} />` : null}
     <section data-app-card aria-label=${T(t, "title")} class="card sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-4">
       <div class="flex items-center gap-3.5">
@@ -190,7 +206,7 @@ export function Profile({ tab }) {
           <div class="text-sm text-base-content/70 leading-snug line-clamp-3 mt-0.5">${T(t, "profTagline")}</div>
         </div>
       </div>
-      <div class=${`grid gap-1 pt-3 border-t border-base-content/10 ${["grid-cols-1", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"][acts.length]}`}>${acts.map((a) => html`<${ActKey} key=${a.id} a=${a} shape=${shape} />`)}</div>
+      <div class=${`pf-acts grid gap-1 pt-3 border-t border-base-content/10 ${["grid-cols-1", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"][acts.length]}`}>${acts.map((a) => html`<${ActKey} key=${a.id} a=${a} shape=${shape} />`)}</div>
     </div></section>
     ${inTelegram() && STARS_CARD ? html`<div id="p-support" class="card sf-raised sf-e2 rounded-[var(--ms-r)]"><div class="card-body p-4 gap-3">
       <div class="flex items-center gap-3">

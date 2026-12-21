@@ -4,7 +4,7 @@ export async function productSite(root = Deno.cwd()) {
   try { await Deno.stat(`${root}/rt/backend.js`); } catch { return ""; }
   const href = new URL(`file://${root}/rt/backend.js`).href;
   const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
-    args: ["eval", "--no-lock", `const m = await import(${JSON.stringify(href)}); console.log(JSON.stringify((m.ORIGINS || [])[0] || ""))`],
+    args: ["eval", "--no-lock", "--node-modules-dir=manual", `const m = await import(${JSON.stringify(href)}); console.log(JSON.stringify((m.ORIGINS || [])[0] || ""))`],
     stdout: "piped", stderr: "piped",
   }).output();
   if (code) throw new Error(`rt/backend.js could not be read: ${new TextDecoder().decode(stderr).trim()}`);

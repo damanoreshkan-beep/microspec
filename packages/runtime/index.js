@@ -65,6 +65,7 @@ import { haptic, hapticFor } from "./sensors.js";
 import { installSealedFetch } from "./sealedfetch.js";
 import { gate } from "./gate.js";
 import { loadMaterials, applyMaterial } from "./material.js";
+import { $displayMode, liteDisplay } from "./perf.js";
 import { installTelemetry } from "./telemetry.js";
 import { installUsage } from "./usage.js";
 import { initTelegram, inTelegram, inTelegramHost } from "./tma.js";
@@ -106,6 +107,8 @@ export function start(spec, arg2) {
   })();
   applyTheme(urlTheme || S.theme.get());
   S.theme.listen((t) => applyTheme(urlTheme || t));
+  const applyDisplay = (v) => document.documentElement.toggleAttribute("data-ms-lite", liteDisplay(v));
+  $displayMode.subscribe(applyDisplay);
   const applyTone = (v) => { if (v) document.documentElement.setAttribute("data-tone", v); else document.documentElement.removeAttribute("data-tone"); };
   const urlTone = (() => { try { return gate ? new URLSearchParams(location.search).get("tone") : null; } catch { return null; } })();
   applyTone(urlTone || S.tone.get());

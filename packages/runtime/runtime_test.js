@@ -25,6 +25,8 @@ import "./tests/pixelfx_test.js";
 import "./tests/unlink_test.js";
 import "./tests/watch_test.js";
 import "./tests/candidates_test.js";
+import "./tests/product_test.js";
+import "./tests/appearance_test.js";
 import "./tests/colour_test.js";
 import "./tests/console_test.js";
 import "./tests/deck_test.js";

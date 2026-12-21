@@ -93,6 +93,7 @@ import { MachineStage } from "./machine.js";
 import { hasWebGL2 } from "./glstage.js";
 import { pathOf, shapeOf } from "./shape.js";
 import { gate } from "./gate.js";
+import { $displayMode, liteDisplay } from "./perf.js";
 import { haptic } from "./sensors.js";
 import { useStore } from "@nanostores/preact";
 import { $letterNames, $letterFree, $prefix, nextOf } from "./letters.js";
@@ -371,8 +372,10 @@ export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading 
   const items = hits && hits.length ? hits.map((i) => all[i]) : all;
   useEffect(() => { if (letters) { $letterNames.set(names); $letterFree.set(false); } }, [names, letters]);
   useEffect(() => () => { if (letters) { $letterNames.set([]); $letterFree.set(false); } }, []);
-  const gl = useMemo(() => (typeof document !== "undefined" ? hasWebGL2() : false), []);
-  const [mode, setMode] = useState(gl ? "gl" : "dom");
+  const lite = liteDisplay(useStore($displayMode));
+  const gl = useMemo(() => !lite && typeof document !== "undefined" && hasWebGL2(), [lite]);
+  const [failed, setFailed] = useState(false);
+  const mode = gl && !failed ? "gl" : "dom";
   const [focusId, setFocusId] = useState("");
   const [groupId, setGroupId] = useState("");
   const [level, setLevel] = useState(1);
@@ -468,7 +471,7 @@ export function Comb({ items: all = [], groups = [], cell, focus, zoom, loading 
   useEffect(() => { const api = m.api; if (!api || zoom == null) return; try { api.exports.set(PARAM.zoom, zoom | 0); } catch { } }, [zoom, ready]);
 
   const onReady = (api) => { m.api = api; setReady(true); onApi?.(api); };
-  const onState = (s) => { if (s === "failed" || s === "none") setMode("dom"); };
+  const onState = (s) => { if (s === "failed" || s === "none") setFailed(true); };
   const onHud = (hud) => {
     m.down = hud[9] === 1;
     if (m.down) m.moved = true;

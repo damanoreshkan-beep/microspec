@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { manifestFor } from "../../../deploy/sw.mjs";
 import { APPS } from "../../../tools/graph.mjs";
 import { pkgRoot } from "../pkgroot.js";
@@ -226,13 +226,55 @@ Deno.test("sw: the swap is taken when asked, however many windows the browser re
   assertEquals(await ask([{}, {}, {}]), 1);
 });
 
+async function install(sw) {
+  const event = swEvent();
+  sw.events.install(event);
+  await Promise.all(event.waits);
+}
+
 Deno.test("sw: a reinstall caused by sw-core.js alone downloads nothing when this version's cache is whole", async () => {
-  const index = `${HOST}/microspec/moto/index.html`;
-  const sw = hashedCore({ have: ["ms-moto-abc123"], cached: { [index]: new Response("<html>", { status: 200 }) } });
-  const e = { waits: [], waitUntil(p) { this.waits.push(p); } };
-  sw.events.install(e);
-  await Promise.all(e.waits);
+  const cached = Object.fromEntries(["", "index.html", "app.js"].map((p) => [`${HOST}/microspec/moto/${p}`, new Response("ok")]));
+  const sw = hashedCore({ have: ["ms-moto-abc123"], cached });
+  await install(sw);
   assertEquals(sw.calls.length, 0);
+});
+
+Deno.test("sw: a failed install is retried for just the missing file", async () => {
+  const app = `${HOST}/microspec/moto/app.js`;
+  let ready = false;
+  const sw = hashedCore({
+    have: ["ms-moto-abc123"],
+    fetch: (url) => Promise.resolve(new Response("body", { status: url === app && !ready ? 404 : 200 })),
+  });
+  await assertRejects(() => install(sw), Error, "app.js");
+  assertEquals(sw.calls.length, 3);
+  assertEquals(sw.self.skipped, undefined);
+  ready = true;
+  await install(sw);
+  assertEquals(sw.calls.slice(3), [app]);
+  assertEquals(await (await sw.cache.match(app)).text(), "body");
+});
+
+Deno.test("sw: failure to persist the compiled bundle rejects the install", async () => {
+  const sw = hashedCore();
+  const put = sw.cache.put.bind(sw.cache);
+  sw.cache.put = (href, res) => href.endsWith("app.js") ? Promise.reject(new Error("quota")) : put(href, res);
+  await assertRejects(() => install(sw), Error, "app.js");
+});
+
+Deno.test("sw: a missing optional CDN resource or an uncached feed does not block a complete shell", async () => {
+  const sw = hashedCore({
+    ms: { hashed: true, precache: ["./app.js", "https://esm.sh/optional", "/feed/health"] },
+    fetch: (url) => url.startsWith(HOST) ? Promise.resolve(new Response("ok")) : Promise.reject(new Error("offline")),
+  });
+  await install(sw);
+  assertEquals(sw.calls.length, 2);
+});
+
+Deno.test("sw: an unhashed development shell keeps best-effort precaching", async () => {
+  const sw = loadSwCore("moto", { ms: { precache: ["./index.html"] } });
+  await install(sw);
+  assertEquals(sw.calls.length, 1);
 });
 
 Deno.test("sw: a FILE share (POST ./share-target) is parked in the share cache and the browser is 303'd to ./?sh_files=n", async () => {

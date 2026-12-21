@@ -29,6 +29,14 @@ import { useEffect, useState } from "preact/hooks";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
 
+/** Shared rendering preference. An empty value has not been chosen yet. */
+export const $displayMode = persistentAtom("ms:display", "");
+
+/** Use the lightweight layout when requested or when Auto detects a constrained display or device. */
+export function liteDisplay(mode, compact = false, memory = globalThis.navigator?.deviceMemory) {
+  return mode === "lite" || (mode !== "full" && (compact || (memory > 0 && memory <= 2)));
+}
+
 /** The HUD's switch, remembered on the device. */
 export const $perf = persistentAtom("ms:perf", "0");
 /** Flip the HUD. */

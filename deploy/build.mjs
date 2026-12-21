@@ -20,7 +20,7 @@
  * assembles)", after counts and sw; the product's deploy runs it, judges dist/ with dist-eye, then rsyncs.
  *
  * ## Flags and arguments
- * None — it reads the tree it is run in. One environment variable: `GITHUB_SHA` stamps `BUILD` in
+ * `--vendor` bundles the locked browser modules from `vendor/`. `GITHUB_SHA` stamps `BUILD` in
  * dist/_rt/build.js (first 7 characters); absent, the stamp is `dev`. Versions come from git history —
  * `CORE` is 1.<commits touching packages/runtime>, an app's is 1.<commits touching apps/<id>> — so a
  * shallow clone yields a low but deterministic number, never a manual bump.
@@ -76,6 +76,7 @@ import { renderOgCard, metaBlock, injectMeta, previewGaps } from "./og.mjs";
 import { productIdentity } from "./product.mjs";
 import { buildManifest } from "./manifest.mjs";
 import { buildAppCompat } from "./build-app.mjs";
+import { stableBundle } from "./build-stamp.mjs";
 import { APPS } from "../tools/graph.mjs";
 
 const OUT = "dist";
@@ -220,7 +221,7 @@ for (const dir of [RTSRC, RT_OVERLAY].filter(Boolean)) {
 }
 const compatFails = [];
 for (const id of ids) {
-  try { await buildAppCompat({ srcDir: `${APPS}/${id}`, outDir: `${OUT}/${id}`, rtDir: RT_ABS, sharedSources }); }
+  try { await buildAppCompat({ srcDir: `${APPS}/${id}`, outDir: `${OUT}/${id}`, rtDir: RT_ABS, sharedSources, vendor: Deno.args.includes("--vendor") }); }
   catch (e) { compatFails.push(`${id}: ${String(e.message)}`); }
 }
 if (compatFails.length) throw new Error(`compat build failed for ${compatFails.length}/${ids.length} app(s):\n  ${compatFails.join("\n  ")}`);
@@ -249,7 +250,7 @@ const SHELL_EPOCH = 1;
   };
   const local = (u) => !/^(https?:|data:|#|\/\/)/.test(u);
   const enc = new TextEncoder();
-  const OUTPUT = (f) => f === "sw.js" || f === "og.png" || f === "app.js" || f === "app.css" || f.startsWith("icons/");
+  const OUTPUT = (f) => f === "sw.js" || f === "og.png" || f === "app.js" || f.startsWith("icons/");
   let changedShape = 0;
   for (const id of ids) {
     const dir = `${OUT}/${id}`;
@@ -273,6 +274,7 @@ const SHELL_EPOCH = 1;
 
     const parts = [enc.encode(`epoch ${SHELL_EPOCH}\n${listed.filter((u) => !local(u)).sort().join("\n")}`)];
     const add = async (name, path) => parts.push(enc.encode(`\n${name}\n`), await Deno.readFile(path));
+    parts.push(enc.encode("\napp.js\n"), enc.encode(stableBundle(await Deno.readTextFile(`${dir}/app.js`), BUILD_SHA)));
     for (const f of (await under(dir)).filter((f) => !OUTPUT(f))) await add(f, `${dir}/${f}`);
     for (const u of listed.filter((u) => u.startsWith("../_rt/") && u !== "../_rt/build.js").sort()) if (await has(`${dir}/${u}`)) await add(u, `${dir}/${u}`);
     const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));

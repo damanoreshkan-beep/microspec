@@ -6,7 +6,7 @@ description: >
 inputs:
   version:
     description: Exact Deno version tag to install (pinned → reproducible CI + a stable cache key).
-    default: v2.9.0
+    default: v2.9.4
 runs:
   using: composite
   steps:
